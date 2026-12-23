@@ -180,7 +180,13 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
                 setOnClickListener { Sessions.current = s; update() }
             }
             tabs.addView(tab)
-            if (on && lastTab !== s) tabScroll.post { tabScroll.smoothScrollTo(maxOf(0, tab.left - ui.dp(48)), 0) }
+            if (on && lastTab !== s) tab.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                // La posizione della scheda si conosce solo dopo la disposizione.
+                override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                    v.removeOnLayoutChangeListener(this)
+                    tabScroll.post { tabScroll.scrollTo(l, 0) }
+                }
+            })
         }
         lastTab = cur
     }

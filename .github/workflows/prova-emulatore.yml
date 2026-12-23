@@ -38,7 +38,7 @@ jobs:
           sudo socat TCP-LISTEN:2323,bind=127.0.0.1,fork,reuseaddr EXEC:/usr/sbin/telnetd >/dev/null 2>&1 &
       - uses: reactivecircus/android-emulator-runner@v2
         env:
-          MINIATURE: ${{ matrix.api == 34 && '1' || '' }}
+          MINIATURE: ${{ matrix.api == 34 && '1' || 'errore' }}
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64

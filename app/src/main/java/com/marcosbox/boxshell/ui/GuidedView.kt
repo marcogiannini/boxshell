@@ -102,19 +102,22 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
             }
             for (group in s.options.chunked(cols)) {
                 val row = LinearLayout(ui.a)
-                for (i in 0 until cols) {
+                // Una voce rimasta sola occupa tutta la riga.
+                val n = if (group.size == 1) 1 else cols
+                for (i in 0 until n) {
                     val o = group.getOrNull(i)
                     val v = if (o != null) tile(o) else View(ui.a)
                     // Le mattonelle della stessa riga restano alte uguali anche se un'etichetta va a capo.
-                    row.addView(v, ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, r = if (i < cols - 1) 8 else 0))
+                    row.addView(v, ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, r = if (i < n - 1) 8 else 0))
                 }
                 body.addView(row, ui.lp(b = 8))
             }
         }
         keys.removeAllViews()
+        val last = s.functionKeys.take(4).lastOrNull()
         for (k in s.functionKeys.take(4)) keys.addView(ui.button(k.key + "  " + ScreenReader.readable(k.label), color = ui.ink) { on.key(Key.valueOf(k.key)) }.apply {
             setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8))
-            layoutParams = ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, r = 6, b = 8)
+            layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = if (k === last) 0 else 8, b = 8)
         })
     }
 
@@ -140,10 +143,11 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
     private fun details(lines: List<GuidedScreen.Line>): View {
         val card = ui.card()
         for (l in lines) {
-            if (l.label.isEmpty()) {
-                val bad = ERROR.containsMatchIn(l.text)
+            val bad = ERROR.containsMatchIn(l.label.ifEmpty { l.text })
+            if (l.label.isEmpty() || bad) {
+                val text = if (l.label.isEmpty()) l.text else l.label + ": " + l.text
                 // Il testo libero può essere una tabella: larghezza fissa e stessa misura del terminale.
-                card.addView(ui.text(l.text, if (bad) 16f else Store.fontSize, if (bad) ui.danger else ui.ink, bold = bad, mono = !bad).apply { layoutParams = ui.lp(t = 3, b = 3) })
+                card.addView(ui.text(if (bad) ScreenReader.readable(text) else text, if (bad) 17f else Store.fontSize, if (bad) ui.danger else ui.ink, bold = bad, mono = !bad).apply { layoutParams = ui.lp(t = 3, b = 3) })
             } else card.addView(ui.row(
                 ui.text(ScreenReader.readable(l.label), 14f, ui.muted).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f, r = 8) },
                 ui.text(l.text, 17f, bold = true).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f) },

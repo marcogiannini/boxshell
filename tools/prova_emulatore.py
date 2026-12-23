@@ -194,14 +194,14 @@ if os.environ.get("MINIATURE"):
     import glob
     import io
     from PIL import Image
-    for f in sorted(glob.glob("schermate/*.png")):
+    for f in sorted(glob.glob("schermate/*%s*.png" % os.environ["MINIATURE"].strip("1"))):
         im = Image.open(f).convert("RGB")
         im.thumbnail((400, 640))
         b = io.BytesIO()
         im.save(b, "JPEG", quality=70)
         t = base64.b64encode(b.getvalue()).decode()
         for i in range(0, len(t), 4000):
-            print("MINI %s %s" % (os.path.basename(f), t[i:i + 4000]))
+            print("MINI %s-%s %s" % (sh("shell", "getprop", "ro.build.version.sdk").strip(), os.path.basename(f), t[i:i + 4000]))
 log = sh("logcat", "-d")
 open("schermate/logcat.txt", "w").write(log)
 righe = log.splitlines()
