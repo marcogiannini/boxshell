@@ -1,6 +1,5 @@
 package com.marcosbox.boxshell.ui
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -15,7 +14,7 @@ import com.marcosbox.boxshell.data.UserKey
 import com.marcosbox.boxshell.ssh.SshKeys
 
 /** Chiavi SSH dell'utente. */
-class KeysActivity : Activity() {
+class KeysActivity : BaseActivity() {
     private lateinit var ui: Ui
     private lateinit var list: LinearLayout
 

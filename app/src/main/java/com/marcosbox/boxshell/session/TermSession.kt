@@ -6,12 +6,14 @@ import com.marcosbox.boxshell.data.Host
 import com.marcosbox.boxshell.data.Secrets
 import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.ssh.CancelledException
+import com.marcosbox.boxshell.ssh.Connection
 import com.marcosbox.boxshell.ssh.Forward
 import com.marcosbox.boxshell.ssh.KeyMaterial
 import com.marcosbox.boxshell.ssh.Prompter
 import com.marcosbox.boxshell.ssh.SshConfig
 import com.marcosbox.boxshell.ssh.SshConnection
 import com.marcosbox.boxshell.ssh.Target
+import com.marcosbox.boxshell.telnet.TelnetConnection
 import com.marcosbox.boxshell.term.Terminal
 import java.util.concurrent.CompletableFuture
 
@@ -39,7 +41,7 @@ class TermSession(val host: Host) {
     @Volatile var onOutput: (() -> Unit)? = null
     @Volatile var onBell: (() -> Unit)? = null
 
-    @Volatile private var conn: SshConnection? = null
+    @Volatile private var conn: Connection? = null
     private var attempt = 0
     /** Distingue la connessione attuale da quelle già abbandonate. */
     @Volatile private var epoch = 0
@@ -77,14 +79,11 @@ class TermSession(val host: Host) {
             override fun closed(exitCode: Int?) { Sessions.main.post { if (e == epoch) ended(exitCode) } }
         }
         try {
-            val jump = Store.host(host.jumpId)?.takeIf { it.id != host.id }
-            val cfg = SshConfig(target(host, typedPassword), jump?.let { target(it, null) }, host.forwards,
-                host.compression, host.agentForwarding, shell = host.shell)
-            val c = SshConnection(cfg, Store, Asker(e), sink)
+            val c: Connection = if (host.telnet) TelnetConnection(host.host, host.port, sink) else ssh(e, sink)
             conn = c
             if (e != epoch) { c.disconnect(); return }
             c.connect(terminal.cols, terminal.rows)
-            c.acceptedPassword?.let { typedPassword = it }
+            (c as? SshConnection)?.acceptedPassword?.let { typedPassword = it }
             Sessions.main.post {
                 if (e != epoch) return@post
                 state = State.CONNECTED
@@ -104,11 +103,20 @@ class TermSession(val host: Host) {
         }
     }
 
+    private fun ssh(e: Int, sink: SshConnection.Sink): SshConnection {
+        val jump = Store.host(host.jumpId)?.takeIf { it.id != host.id }
+        if (jump?.telnet == true) throw IllegalStateException(App.instance.getString(R.string.err_jump_telnet, jump.title))
+        val cfg = SshConfig(target(host, typedPassword), jump?.let { target(it, null) }, host.forwards,
+            host.compression, host.agentForwarding, shell = host.shell)
+        return SshConnection(cfg, Store, Asker(e), sink)
+    }
+
     private fun isNetwork(x: Throwable) = x.message?.startsWith("Auth ") != true
 
     private fun ended(code: Int?) {
         terminal.resetModes()
-        if (code == null) lost(App.instance.getString(R.string.connection_lost))
+        if (code == SshConnection.CLOSED_BY_SERVER) close(App.instance.getString(R.string.closed_by_server))
+        else if (code == null) lost(App.instance.getString(R.string.connection_lost))
         else if (code == 0) Sessions.remove(this)
         else close(App.instance.getString(R.string.exit_code, code))
     }

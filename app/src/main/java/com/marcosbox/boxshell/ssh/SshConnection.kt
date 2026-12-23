@@ -62,13 +62,13 @@ class SshConnection(
     private val store: KnownHostsStore,
     private val prompter: Prompter,
     private val sink: Sink,
-) {
+) : Connection {
     interface Sink {
         /** Chiamato dal thread di rete: se rallenta, rallenta anche il server (controllo di flusso SSH). */
         fun data(b: ByteArray, off: Int, len: Int)
         fun info(message: String) {}
         fun forwardFailed(f: Forward, reason: String) {}
-        /** [exitCode] è null se la connessione è caduta. */
+        /** [exitCode] è null se la connessione è caduta, [CLOSED_BY_SERVER] se il server l'ha chiusa senza un codice. */
         fun closed(exitCode: Int?)
     }
 
@@ -85,7 +85,7 @@ class SshConnection(
     @Volatile var acceptedPassword: String? = null; private set
 
     /** Blocca finché la shell non è aperta; lancia un'eccezione se non riesce. */
-    fun connect(cols: Int, rows: Int) {
+    override fun connect(cols: Int, rows: Int) {
         try {
             val jump = config.jump
             val proxy = if (jump != null) {
@@ -172,13 +172,15 @@ class SshConnection(
         }
     }
 
-    fun write(data: ByteArray) = submit {
+    companion object { const val CLOSED_BY_SERVER = -1 }
+
+    override fun write(data: ByteArray) = submit {
         val o = out ?: return@submit
         o.write(data)
         o.flush()
     }
 
-    fun resize(cols: Int, rows: Int) = submit { shell?.setPtySize(cols, rows, 0, 0) }
+    override fun resize(cols: Int, rows: Int) = submit { shell?.setPtySize(cols, rows, 0, 0) }
 
     private fun submit(block: () -> Unit) {
         try {
@@ -203,7 +205,7 @@ class SshConnection(
     val isConnected: Boolean get() = session?.isConnected == true && !closing
 
     /** Chiude senza chiamare [Sink.closed]. Si può chiamare da qualsiasi thread, anche dall'interfaccia. */
-    fun disconnect() {
+    override fun disconnect() {
         closing = true
         Thread({ release() }, "ssh-disconnect").apply { isDaemon = true }.start()
     }

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Colori di Marco's Box, gli stessi di BoxSentry. -->
 <resources>
-    <color name="bg">#0E181D</color>
-    <color name="surface">#17252C</color>
-    <color name="ink">#E4EDEE</color>
-    <color name="muted">#9DB0B6</color>
-    <color name="accent">#67CBD0</color>
-    <color name="on_accent">#06262A</color>
-    <color name="line">#2A3D46</color>
-    <color name="danger">#FF8A7A</color>
-    <color name="live">#58C888</color>
+    <color name="bg">#131519</color>
+    <color name="surface">#1C1F25</color>
+    <color name="ink">#E8EAED</color>
+    <color name="muted">#A9AFB8</color>
+    <color name="accent">#FF8A1F</color>
+    <color name="on_accent">#1A0E02</color>
+    <color name="line">#2C3038</color>
+    <color name="danger">#F2554F</color>
+    <color name="live">#3FC15E</color>
 </resources>

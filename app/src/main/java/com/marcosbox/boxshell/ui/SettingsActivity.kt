@@ -1,6 +1,5 @@
 package com.marcosbox.boxshell.ui
 
-import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -13,7 +12,7 @@ import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.term.Style
 import com.marcosbox.boxshell.term.Theme
 
-class SettingsActivity : Activity() {
+class SettingsActivity : BaseActivity() {
     private lateinit var ui: Ui
     private lateinit var themes: LinearLayout
     private lateinit var snippets: LinearLayout
@@ -25,6 +24,8 @@ class SettingsActivity : Activity() {
         ui = Ui(this)
         val body = ui.page(ui.header(getString(R.string.settings)))
 
+        body.addView(ui.choice(R.string.app_theme, listOf(Store.THEME_DARK to getString(R.string.theme_dark), Store.THEME_LIGHT to getString(R.string.theme_light),
+            Store.THEME_SYSTEM to getString(R.string.theme_system)), Store.appTheme) { if (it != Store.appTheme) { Store.appTheme = it; recreate() } })
         body.addView(ui.section(R.string.appearance))
         sample = ui.text("marco@server:~$ ls -la\ntotale 42", Store.fontSize, mono = true).apply { setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14)) }
         body.addView(sample)

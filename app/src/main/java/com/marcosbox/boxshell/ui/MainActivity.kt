@@ -1,6 +1,5 @@
 package com.marcosbox.boxshell.ui
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -25,7 +24,7 @@ import com.marcosbox.boxshell.session.Sessions
 import com.marcosbox.boxshell.session.State
 
 /** Elenco degli host e delle sessioni aperte. */
-class MainActivity : Activity() {
+class MainActivity : BaseActivity() {
     private lateinit var ui: Ui
     private lateinit var list: LinearLayout
     private lateinit var search: EditText
@@ -62,10 +61,10 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent?) { super.onNewIntent(i); handle(i) }
 
-    /** Collegamenti ssh://utente@host:porta aperti da altre app: riempiono il campo, senza collegarsi da soli. */
+    /** Collegamenti ssh:// e telnet:// aperti da altre app: riempiono il campo, senza collegarsi da soli. */
     private fun handle(i: Intent?) {
-        if (i?.action == Intent.ACTION_VIEW && i.data?.scheme == "ssh") {
-            search.setText(Uri.decode(i.data?.encodedAuthority ?: ""))
+        if (i?.action == Intent.ACTION_VIEW && (i.data?.scheme == "ssh" || i.data?.scheme == "telnet")) {
+            search.setText((if (i.data?.scheme == "telnet") "telnet://" else "") + Uri.decode(i.data?.encodedAuthority ?: ""))
             search.setSelection(search.length())
         }
     }
@@ -90,7 +89,7 @@ class MainActivity : Activity() {
         val q = search.text.toString().trim()
         val hosts = Store.hosts()
         val quick = Address.parse(q)
-        if (quick != null) list.addView(ui.button(getString(R.string.connect_to, Address.format(quick.user, quick.host, quick.port)), primary = true) { go() }
+        if (quick != null) list.addView(ui.button(getString(R.string.connect_to, Address.format(quick.user, quick.host, quick.port, quick.telnet)), primary = true) { go() }
             .apply { layoutParams = ui.lp(t = 8) })
 
         val open = Sessions.all
@@ -103,7 +102,7 @@ class MainActivity : Activity() {
                     s.state == State.CLOSED -> s.reason
                     else -> getString(R.string.st_connecting)
                 }
-                val dot = View(this).apply { background = ui.shape(if (s.state == State.CONNECTED) ui.live else if (s.state == State.CLOSED) ui.danger else 0xFFE0A030.toInt(), 5); layoutParams = ui.lp(ui.dp(10), ui.dp(10), r = 14) }
+                val dot = View(this).apply { background = ui.shape(if (s.state == State.CONNECTED) ui.live else if (s.state == State.CLOSED) ui.danger else 0xFFF5A524.toInt(), 5); layoutParams = ui.lp(ui.dp(10), ui.dp(10), r = 14) }
                 val texts = ui.column(ui.oneLine(ui.text(s.host.title, 16f, bold = true)), ui.oneLine(ui.text(st, 14f, ui.muted)))
                     .apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
                 list.addView(ui.row(dot, texts, ui.icon(R.drawable.ic_close, R.string.disconnect, ui.muted) { Sessions.remove(s) }).apply {
@@ -175,7 +174,7 @@ class MainActivity : Activity() {
     private fun go() {
         val q = search.text.toString().trim()
         val a = Address.parse(q)
-        val h = if (a != null) Store.hosts().firstOrNull { it.user == a.user && it.host.equals(a.host, true) && it.port == a.port } ?: Host(user = a.user, host = a.host, port = a.port)
+        val h = if (a != null) Store.hosts().firstOrNull { it.telnet == a.telnet && it.user == a.user && it.host.equals(a.host, true) && it.port == a.port } ?: Host(user = a.user, host = a.host, port = a.port, telnet = a.telnet)
             else Store.hosts().filter { q.isNotEmpty() && matches(it, q) }.singleOrNull()
         if (h == null) { search.error = getString(R.string.quick_format); return }
         search.setText("")

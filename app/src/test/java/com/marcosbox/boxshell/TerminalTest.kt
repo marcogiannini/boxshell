@@ -99,6 +99,12 @@ class TerminalTest {
         assertEquals("fe80::1", Address.parse("root@fe80::1")!!.host)
         assertEquals(2200, Address.parse("ssh root@host -p 2200")!!.port)
         assertNull(Address.parse("solo-host")); assertNull(Address.parse("a@b:99999")); assertNull(Address.parse("a@"))
+        val n = Address.parse("telnet 192.168.1.1")!!
+        assertTrue(n.telnet); assertEquals("192.168.1.1", n.host); assertEquals(23, n.port)
+        assertEquals(2323, Address.parse("telnet router 2323")!!.port); assertEquals(22, Address.parse("telnet://router:22")!!.port)
+        assertEquals("fe80::1", Address.parse("telnet fe80::1")!!.host); assertEquals(23, Address.parse("telnet fe80::1")!!.port)
+        assertEquals(2323, Address.parse("telnet://[::1]:2323")!!.port); assertEquals("telnet://[::1]", Address.format("", "::1", 23, true))
+        assertNull(Address.parse("telnet a b")); assertNull(Address.parse("telnet a 70000"))
         assertEquals("u@[::1]:2222", Address.format("u", "::1", 2222))
     }
 }

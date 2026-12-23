@@ -26,7 +26,15 @@ open_link|Apri link|Open link
 no_browser|Nessuna app può aprire il link|No app can open this link
 clipboard_empty|Non c’è testo da incollare|There is no text to paste
 search_hint|Cerca o scrivi utente@host|Search or type user@host
-quick_format|Scrivi utente@host oppure utente@host:porta|Type user@host or user@host:port
+f_protocol|Protocollo|Protocol
+telnet_warning|Telnet non è cifrato: chi è sulla stessa rete può leggere tutto, password comprese. Usalo solo su reti fidate e quando SSH non è disponibile.|Telnet is not encrypted: anyone on the same network can read everything, passwords included. Use it only on trusted networks and when SSH is not available.
+closed_by_server|Il server ha chiuso il collegamento|The server closed the connection
+err_jump_telnet|%1$s usa Telnet e non può fare da host ponte|%1$s uses Telnet and cannot be a jump host
+app_theme|Tema dell’app|App theme
+theme_dark|Scuro|Dark
+theme_light|Chiaro|Light
+theme_system|Come il sistema|Same as system
+quick_format|Scrivi utente@host, utente@host:porta oppure telnet host|Type user@host, user@host:port or telnet host
 connect|Collegati|Connect
 connect_to|Collegati a %1$s|Connect to %1$s
 disconnect|Disconnetti|Disconnect
@@ -135,7 +143,7 @@ known_empty|Nessun server accettato finora.|No servers accepted yet.
 forget_key_title|Dimenticare la chiave di %1$s?|Forget the key of %1$s?
 forget_key_text|Al prossimo collegamento dovrai verificarla di nuovo.|You will have to check it again next time you connect.
 about|Informazioni|About
-about_text|BoxShell %1$s, di Marco Giannini. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app parla solo con i tuoi server.|BoxShell %1$s, by Marco Giannini. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
+about_text|BoxShell %1$s, di Marco Giannini. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.|BoxShell %1$s, by Marco Giannini. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
 st_connected|Collegato|Connected
 st_connecting|Collegamento in corso|Connecting
 st_closed|Chiusa|Closed

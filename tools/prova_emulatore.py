@@ -71,6 +71,17 @@ def foto(nome):
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 
 
+def colori():
+    """I colori più presenti sullo schermo, dal più comune."""
+    import collections
+    import struct
+    d = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
+    w, h = struct.unpack_from("<II", d)
+    px = d[len(d) - w * h * 4:]
+    c = collections.Counter(px[i:i + 3] for i in range(0, len(px), 4))
+    return [k.hex().upper() for k, _ in c.most_common(12)]
+
+
 def comando(nome, secondi=20):
     """Scrive un comando nel terminale e aspetta che il server lo abbia eseguito."""
     f = "%s-%s" % (SEGNO, nome)
@@ -94,7 +105,9 @@ def prova():
     sh("install", "-r", "app/build/outputs/apk/release/app-release.apk", check=True)
     sh("shell", "pm", "grant", P, "android.permission.POST_NOTIFICATIONS")
     sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity")
-    trova("No saved hosts"); foto("elenco-vuoto"); ok("avvio")
+    trova("No saved hosts"); foto("elenco-vuoto"); c = colori()
+    assert "131519" in c and "FF8A1F" in c, "Colori inattesi: %s" % c
+    ok("avvio, colori di Marco's Box")
 
     sh("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "ssh://prova@10.0.2.2")
     tocca("Connect to prova@10.0.2.2")
@@ -130,11 +143,27 @@ def prova():
     tocca("SSH keys"); tocca("Generate key"); foto("genera"); tocca("Generate key", ultimo=True)
     trova("ssh-ed25519", 30); foto("chiavi"); ok("chiave generata e cifrata nel Keystore")
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
-    tocca("Settings"); foto("impostazioni"); trova("Terminal appearance"); ok("impostazioni")
+    tocca("Settings"); foto("impostazioni"); trova("Terminal appearance")
+    tocca("Dark"); tocca("Light"); time.sleep(3); foto("impostazioni-chiaro"); c = colori()
+    assert "F6F7F9" in c, "Il tema chiaro non si applica: %s" % c
+    tocca("Light"); tocca("Dark"); time.sleep(3); ok("impostazioni, tema chiaro e scuro")
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
 
     tocca("Add host"); time.sleep(1); scrivi("prova@10.0.2.2"); foto("nuovo-host"); tocca("Save")
     trova("Hosts"); foto("elenco"); tocca("prova@10.0.2.2"); trova("Password for prova"); ok("host salvato, chiave del server ricordata")
+    tocca("Cancel", ultimo=True); tocca("Close", ultimo=True)
+
+    trova("Add host"); tocca("Add host"); tocca("SSH"); tocca("Telnet", ultimo=True); foto("nuovo-telnet")
+    t = testi()
+    assert any("not encrypted" in x for x in t) and "SSH key" not in t, "Modulo Telnet sbagliato: %s" % t
+    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+    if "Protocol" in testi():  # il primo Indietro ha chiuso solo la tastiera
+        sh("shell", "input", "keyevent", "4"); time.sleep(1)
+    sh("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "telnet://10.0.2.2:2323")
+    tocca("Connect to telnet://10.0.2.2:2323"); time.sleep(5)
+    for x in ("prova", "prova"):
+        scrivi(x); sh("shell", "input", "keyevent", "66"); time.sleep(3)
+    ok("telnet, terminale %s" % comando("telnet")); foto("telnet")
 
 
 os.makedirs("schermate", exist_ok=True)

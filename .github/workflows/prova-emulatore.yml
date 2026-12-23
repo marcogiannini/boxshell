@@ -32,6 +32,8 @@ jobs:
           sudo mkdir -p /run/sshd
           printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-prova.conf
           sudo service ssh restart
+          sudo apt-get update -q && sudo apt-get install -yq inetutils-telnetd socat
+          sudo socat TCP-LISTEN:2323,bind=127.0.0.1,fork,reuseaddr EXEC:/usr/sbin/telnetd >/dev/null 2>&1 &
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

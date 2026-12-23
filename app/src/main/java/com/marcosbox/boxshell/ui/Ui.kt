@@ -222,7 +222,7 @@ class Ui(val a: Activity) {
 
     companion object {
         /** Colori con cui distinguere gli host, per esempio produzione e prova. */
-        val TAGS = intArrayOf(0xFF2A8C93.toInt(), 0xFFC9503F.toInt(), 0xFFB98216.toInt(), 0xFF3F8F55.toInt(), 0xFF4573C4.toInt(), 0xFF9257B0.toInt())
+        val TAGS = intArrayOf(0xFFC2410C.toInt(), 0xFF2F6FCB.toInt(), 0xFF2E8540.toInt(), 0xFF9A6700.toInt(), 0xFFC62828.toInt(), 0xFF7A4FB5.toInt())
         fun tagIndex(i: Int) = ((i % TAGS.size) + TAGS.size) % TAGS.size
         fun tag(i: Int) = TAGS[tagIndex(i)]
     }

@@ -23,7 +23,15 @@
     <string name="no_browser">Nessuna app può aprire il link</string>
     <string name="clipboard_empty">Non c’è testo da incollare</string>
     <string name="search_hint">Cerca o scrivi utente@host</string>
-    <string name="quick_format">Scrivi utente@host oppure utente@host:porta</string>
+    <string name="f_protocol">Protocollo</string>
+    <string name="telnet_warning">Telnet non è cifrato: chi è sulla stessa rete può leggere tutto, password comprese. Usalo solo su reti fidate e quando SSH non è disponibile.</string>
+    <string name="closed_by_server">Il server ha chiuso il collegamento</string>
+    <string name="err_jump_telnet">%1$s usa Telnet e non può fare da host ponte</string>
+    <string name="app_theme">Tema dell’app</string>
+    <string name="theme_dark">Scuro</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_system">Come il sistema</string>
+    <string name="quick_format">Scrivi utente@host, utente@host:porta oppure telnet host</string>
     <string name="connect">Collegati</string>
     <string name="connect_to">Collegati a %1$s</string>
     <string name="disconnect">Disconnetti</string>
@@ -132,7 +140,7 @@
     <string name="forget_key_title">Dimenticare la chiave di %1$s?</string>
     <string name="forget_key_text">Al prossimo collegamento dovrai verificarla di nuovo.</string>
     <string name="about">Informazioni</string>
-    <string name="about_text">BoxShell %1$s, di Marco Giannini. Licenza MIT.\n\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app parla solo con i tuoi server.</string>
+    <string name="about_text">BoxShell %1$s, di Marco Giannini. Licenza MIT.\n\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.</string>
     <string name="st_connected">Collegato</string>
     <string name="st_connecting">Collegamento in corso</string>
     <string name="st_closed">Chiusa</string>

@@ -1,6 +1,6 @@
 # BoxShell
 
-A fast, lightweight SSH client for Android, in Italian and English.
+A fast, lightweight SSH and Telnet client for Android, in Italian and English.
 Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbot), written from scratch.
 
 [Italiano](README.md)
@@ -13,7 +13,9 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 - Local, remote and dynamic (SOCKS5) tunnels, jump host.
 - Snippets and commands to run after sign-in.
 
-Not included yet: Mosh, Telnet, local shell, file transfer.
+- Telnet for routers, switches and devices without SSH: `telnet host` or `telnet host port`. It is not encrypted, and the app says so.
+
+Not included yet: Mosh, local shell, file transfer.
 
 Passwords and private keys are encrypted with an AES key held in the Android Keystore. Server keys must be accepted on first connection, and a changed key stops the connection. No data is collected.
 

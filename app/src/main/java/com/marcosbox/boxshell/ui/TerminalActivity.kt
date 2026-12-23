@@ -1,7 +1,6 @@
 package com.marcosbox.boxshell.ui
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +28,7 @@ import com.marcosbox.boxshell.term.Keys
 import com.marcosbox.boxshell.term.Style
 
 /** Le sessioni aperte: schede in alto, terminale, barra dei tasti. */
-class TerminalActivity : Activity(), TerminalView.Callbacks {
+class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private lateinit var ui: Ui
     private lateinit var term: TerminalView
     private lateinit var tabs: LinearLayout
@@ -147,9 +146,9 @@ class TerminalActivity : Activity(), TerminalView.Callbacks {
             val on = s === cur
             val dot = View(this).apply {
                 background = ui.shape(when {
-                    s.prompt != null || s.state == State.CONNECTING || s.state == State.WAITING -> 0xFFE0A030.toInt()
+                    s.prompt != null || s.state == State.CONNECTING || s.state == State.WAITING -> 0xFFF5A524.toInt()
                     s.state == State.CONNECTED -> ui.live
-                    else -> 0xFFD0564A.toInt()
+                    else -> 0xFFF2554F.toInt()
                 }, 5)
                 layoutParams = ui.lp(ui.dp(8), ui.dp(8), r = 8)
             }

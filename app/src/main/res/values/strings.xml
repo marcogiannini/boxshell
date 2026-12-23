@@ -23,7 +23,15 @@
     <string name="no_browser">No app can open this link</string>
     <string name="clipboard_empty">There is no text to paste</string>
     <string name="search_hint">Search or type user@host</string>
-    <string name="quick_format">Type user@host or user@host:port</string>
+    <string name="f_protocol">Protocol</string>
+    <string name="telnet_warning">Telnet is not encrypted: anyone on the same network can read everything, passwords included. Use it only on trusted networks and when SSH is not available.</string>
+    <string name="closed_by_server">The server closed the connection</string>
+    <string name="err_jump_telnet">%1$s uses Telnet and cannot be a jump host</string>
+    <string name="app_theme">App theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">Same as system</string>
+    <string name="quick_format">Type user@host, user@host:port or telnet host</string>
     <string name="connect">Connect</string>
     <string name="connect_to">Connect to %1$s</string>
     <string name="disconnect">Disconnect</string>

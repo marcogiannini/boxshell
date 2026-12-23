@@ -24,14 +24,15 @@ class Host(
     var reconnect: Boolean = true,
     var forwards: List<Forward> = emptyList(),
     var lastUsed: Long = 0,
+    var telnet: Boolean = false,
 ) {
-    val address: String get() = Address.format(user, host, port)
+    val address: String get() = Address.format(user, host, port, telnet)
     val title: String get() = name.ifBlank { address }
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("user", user).put("host", host).put("port", port)
         .put("color", color).put("keyId", keyId).put("password", password).put("jumpId", jumpId).put("postLogin", postLogin)
         .put("compression", compression).put("agentForwarding", agentForwarding).put("shell", shell).put("reconnect", reconnect)
-        .put("lastUsed", lastUsed)
+        .put("lastUsed", lastUsed).put("telnet", telnet)
         .put("forwards", JSONArray().also { a ->
             for (f in forwards) a.put(JSONObject().put("type", f.type.name).put("listen", f.listenPort).put("host", f.destHost).put("port", f.destPort))
         })
@@ -50,7 +51,7 @@ class Host(
                 (0 until fw.length()).map { fw.getJSONObject(it) }.map {
                     Forward(Forward.Type.valueOf(it.getString("type")), it.getInt("listen"), it.optString("host"), it.optInt("port"))
                 },
-                o.optLong("lastUsed"),
+                o.optLong("lastUsed"), o.optBoolean("telnet"),
             )
         }
     }
@@ -70,15 +71,25 @@ class UserKey(val id: String, var name: String, val type: String, val publicKey:
 
 /** Indirizzi nella forma utente@host:porta, con gli IPv6 tra parentesi quadre. */
 object Address {
-    class Parsed(val user: String, val host: String, val port: Int)
+    class Parsed(val user: String, val host: String, val port: Int, val telnet: Boolean = false)
 
-    fun format(user: String, host: String, port: Int): String {
+    fun format(user: String, host: String, port: Int, telnet: Boolean = false): String {
+        if (telnet) return "telnet://" + (if (':' in host) "[$host]" else host) + if (port != 23) ":$port" else ""
         val h = if (port != 22 && ':' in host) "[$host]" else host
         return (if (user.isEmpty()) "" else "$user@") + h + if (port != 22) ":$port" else ""
     }
 
-    /** null se il testo non è un indirizzo completo di utente. */
+    /** Per SSH serve l'utente; per Telnet basta «telnet host», «telnet host porta» o telnet://host:porta. */
     fun parse(text: String): Parsed? {
+        val raw = text.trim()
+        if (raw.startsWith("telnet://", true) || raw.startsWith("telnet ", true)) {
+            val rest = raw.substring(7).trim().removePrefix("//").trim().trimEnd('/').substringAfterLast('@').split(Regex("\\s+"))
+            // Il resto segue le stesse regole di SSH: si presta un utente e si tiene conto della porta 23.
+            val a = parse("x@" + rest[0]) ?: return null
+            val explicit = rest[0].substringAfterLast(']').let { if ('[' in rest[0]) ':' in it else it.count { c -> c == ':' } == 1 }
+            val port = when (rest.size) { 1 -> if (explicit) a.port else 23; 2 -> rest[1].toIntOrNull() ?: return null; else -> return null }
+            return if (port in 1..65535) Parsed("", a.host, port, true) else null
+        }
         var t = text.trim().removePrefix("ssh://").removePrefix("ssh ").trim().trimEnd('/')
         var port = 22
         Regex("""\s+-p\s*(\d+)$""").find(t)?.let { port = it.groupValues[1].toIntOrNull() ?: return null; t = t.substring(0, it.range.first) }

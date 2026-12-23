@@ -98,6 +98,13 @@ object Store : KnownHostsStore {
     var theme: Theme
         get() = Theme.byId(prefs.getString("tema", null))
         set(v) = prefs.edit().putString("tema", v.id).apply()
+    const val THEME_DARK = "scuro"
+    const val THEME_LIGHT = "chiaro"
+    const val THEME_SYSTEM = "sistema"
+    /** Tema dell'app: scuro di default, come BoxSentry. */
+    var appTheme: String
+        get() = prefs.getString("tema-app", null) ?: THEME_DARK
+        set(v) = prefs.edit().putString("tema-app", v).apply()
     /** Dimensione del testo in sp. */
     var fontSize: Float
         get() = prefs.getFloat("testo", 13f)

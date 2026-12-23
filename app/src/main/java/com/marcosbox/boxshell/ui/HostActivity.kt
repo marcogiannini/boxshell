@@ -1,6 +1,5 @@
 package com.marcosbox.boxshell.ui
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
@@ -15,7 +14,7 @@ import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.ssh.Forward
 
 /** Creazione e modifica di un host. */
-class HostActivity : Activity() {
+class HostActivity : BaseActivity() {
     private lateinit var ui: Ui
     private lateinit var h: Host
     private lateinit var forwards: ArrayList<Forward>
@@ -43,13 +42,18 @@ class HostActivity : Activity() {
         fun submit() {
             val pasted = Address.parse(host.value)
             // Comodo se si incolla utente@host:porta nel campo dell'host.
-            if (pasted != null) { host.edit.setText(pasted.host); user.edit.setText(pasted.user); if (pasted.port != 22) port.edit.setText(pasted.port.toString()) }
+            if (pasted != null && pasted.telnet == h.telnet) { host.edit.setText(pasted.host); if (!pasted.telnet) user.edit.setText(pasted.user); if (pasted.port != (if (h.telnet) 23 else 22)) port.edit.setText(pasted.port.toString()) }
             val hv = host.value.trim().removeSurrounding("[", "]")
             val p = port.value.trim().toIntOrNull()
             if (hv.isEmpty() || hv.any { it.isWhitespace() }) { host.error(getString(R.string.e_host)); return }
-            if (user.value.isBlank()) { user.error(getString(R.string.e_user)); return }
+            if (!h.telnet && user.value.isBlank()) { user.error(getString(R.string.e_user)); return }
             if (p == null || p !in 1..65535) { port.error(getString(R.string.e_port)); return }
-            h.host = hv; h.user = user.value.trim(); h.port = p; h.name = name.value.trim(); h.postLogin = post.value.trim()
+            h.host = hv; h.user = if (h.telnet) "" else user.value.trim(); h.port = p; h.name = name.value.trim(); h.postLogin = post.value.trim()
+            if (h.telnet) {
+                // Un host Telnet non conserva impostazioni che varrebbero solo per SSH.
+                h.shell = true; h.password = ""; h.jumpId = ""; h.agentForwarding = false; h.compression = false
+                pw.edit.setText(""); forwards.clear()
+            }
             h.forwards = forwards.toList()
             if (!h.shell && forwards.isEmpty()) { ui.toast(R.string.e_no_tunnel); return }
             try {
@@ -67,35 +71,52 @@ class HostActivity : Activity() {
         val body = ui.page(ui.header(getString(if (old == null) R.string.add_host else R.string.edit_host)), save)
         user.view.layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, t = 12, r = 12)
         port.view.layoutParams = ui.lp(ui.dp(96), ViewGroup.LayoutParams.WRAP_CONTENT, t = 12)
+        val warning = ui.note(getString(R.string.telnet_warning))
+        // Parti della pagina che riguardano solo SSH.
+        val sshOnly = ArrayList<View>()
+        fun showProtocol() {
+            for (v in sshOnly) v.visibility = if (h.telnet) View.GONE else View.VISIBLE
+            warning.visibility = if (h.telnet) View.VISIBLE else View.GONE
+        }
+        body.addView(ui.choice(R.string.f_protocol, listOf("ssh" to "SSH", "telnet" to "Telnet"), if (h.telnet) "telnet" else "ssh") {
+            h.telnet = it == "telnet"
+            if (h.telnet && port.value == "22") port.edit.setText("23") else if (!h.telnet && port.value == "23") port.edit.setText("22")
+            showProtocol()
+        })
+        body.addView(warning)
         body.addView(host.view)
         body.addView(ui.row(user.view, port.view))
         body.addView(name.view)
         body.addView(colors())
 
-        body.addView(ui.section(R.string.access))
-        body.addView(ui.choice(R.string.f_key, listOf(Host.KEY_AUTO to getString(R.string.key_auto), Host.KEY_NONE to getString(R.string.key_none)) +
+        val access = ui.column(ui.section(R.string.access))
+        body.addView(access)
+        access.addView(ui.choice(R.string.f_key, listOf(Host.KEY_AUTO to getString(R.string.key_auto), Host.KEY_NONE to getString(R.string.key_none)) +
             Store.keys().map { it.id to it.name }, h.keyId) { h.keyId = it })
-        body.addView(pw.view)
+        access.addView(pw.view)
         if (hasPw) {
             lateinit var fb: View
             fb = ui.button(getString(R.string.forget_password)) { forget = true; pw.edit.hint = getString(R.string.password_ask); fb.visibility = View.GONE }
-            body.addView(fb.apply { layoutParams = ui.lp(t = 8) })
+            access.addView(fb.apply { layoutParams = ui.lp(t = 8) })
         }
 
         body.addView(ui.section(R.string.session))
         body.addView(post.view)
         body.addView(ui.toggle(R.string.f_reconnect, R.string.n_reconnect, h.reconnect) { h.reconnect = it }.apply { layoutParams = ui.lp(t = 8) })
-        body.addView(ui.toggle(R.string.f_compression, R.string.n_compression, h.compression) { h.compression = it })
-        body.addView(ui.toggle(R.string.f_agent, R.string.n_agent, h.agentForwarding) { h.agentForwarding = it })
+        val advanced = ui.column(ui.toggle(R.string.f_compression, R.string.n_compression, h.compression) { h.compression = it })
+        body.addView(advanced)
+        advanced.addView(ui.toggle(R.string.f_agent, R.string.n_agent, h.agentForwarding) { h.agentForwarding = it })
 
-        body.addView(ui.section(R.string.network))
-        val others = Store.hosts().filter { it.id != h.id }
-        body.addView(ui.choice(R.string.f_jump, listOf("" to getString(R.string.jump_none)) + others.map { it.id to it.title }, h.jumpId) { h.jumpId = it })
-        body.addView(ui.text(getString(R.string.tunnels), 14f, ui.muted).apply { layoutParams = ui.lp(l = 4, t = 16, b = 4) })
+        advanced.addView(ui.section(R.string.network))
+        val others = Store.hosts().filter { it.id != h.id && !it.telnet }
+        advanced.addView(ui.choice(R.string.f_jump, listOf("" to getString(R.string.jump_none)) + others.map { it.id to it.title }, h.jumpId) { h.jumpId = it })
+        advanced.addView(ui.text(getString(R.string.tunnels), 14f, ui.muted).apply { layoutParams = ui.lp(l = 4, t = 16, b = 4) })
         forwardBox = ui.column()
-        body.addView(forwardBox)
-        body.addView(ui.button(getString(R.string.add_tunnel)) { addTunnel() })
-        body.addView(ui.toggle(R.string.f_only_tunnels, R.string.n_only_tunnels, !h.shell) { h.shell = !it }.apply { layoutParams = ui.lp(t = 8) })
+        advanced.addView(forwardBox)
+        advanced.addView(ui.button(getString(R.string.add_tunnel)) { addTunnel() })
+        advanced.addView(ui.toggle(R.string.f_only_tunnels, R.string.n_only_tunnels, !h.shell) { h.shell = !it }.apply { layoutParams = ui.lp(t = 8) })
+        sshOnly.addAll(listOf(user.view, access, advanced))
+        showProtocol()
         showForwards()
         if (old == null) host.edit.requestFocus()
     }
