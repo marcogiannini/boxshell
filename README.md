@@ -12,6 +12,7 @@ Si ispira alle funzioni di [ConnectBot](https://github.com/connectbot/connectbot
 - **Terminale** xterm a 256 colori e truecolor, 10.000 righe di cronologia, sei temi, zoom con due dita, selezione con maniglie, link, mouse nei programmi che lo usano.
 - **Barra dei tasti** con Esc, Tab, Ctrl, Alt e frecce; F1–F12 e simboli dal menu.
 - **Chiavi** Ed25519, ECDSA e RSA: si generano sul telefono o si importano (OpenSSH, PEM, PuTTY).
+- **Vista guidata** per i gestionali a caratteri: menu, richieste e tasti funzione diventano pulsanti e campi. Tasti fisici e lettori di codici a barre continuano a funzionare.
 - **Tunnel** locali, remoti e dinamici (SOCKS5), collegamento attraverso un host ponte.
 - **Comandi rapidi** e comandi da eseguire dopo l'accesso.
 

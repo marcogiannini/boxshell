@@ -137,7 +137,11 @@ class MainActivity : BaseActivity() {
         }
         val last = if (h.lastUsed == 0L) "" else " · " + DateUtils.getRelativeTimeSpanString(h.lastUsed, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
         val texts = ui.column(ui.oneLine(ui.text(h.title, 16f, bold = true)), ui.oneLine(ui.text((if (h.name.isBlank()) "" else h.address) + last.let { if (h.name.isBlank()) it.removePrefix(" · ") else it }, 14f, ui.muted)))
-            .apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
+            .apply {
+                layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                // Senza nome e mai usato non c'è una seconda riga da mostrare.
+                if (h.name.isBlank() && last.isEmpty()) getChildAt(1).visibility = View.GONE
+            }
         lateinit var more: View
         more = ui.icon(R.drawable.ic_more, R.string.menu, ui.muted) { hostMenu(h, more) }
         return ui.row(badge, texts, more).apply {

@@ -10,6 +10,7 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 - xterm terminal with 256 colors and truecolor, 10,000 lines of scrollback, six themes, pinch zoom, text selection, links, mouse support.
 - Key bar with Esc, Tab, Ctrl, Alt and arrows; F1–F12 and symbols from the menu.
 - Ed25519, ECDSA and RSA keys, generated on the phone or imported (OpenSSH, PEM, PuTTY).
+- Guided view for text-based business applications: menus, prompts and function keys become buttons and fields. Hardware keys and barcode scanners keep working.
 - Local, remote and dynamic (SOCKS5) tunnels, jump host.
 - Snippets and commands to run after sign-in.
 

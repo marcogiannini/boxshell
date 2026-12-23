@@ -42,6 +42,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private lateinit var ctrlKey: TextView
     private lateinit var altKey: TextView
     private lateinit var guided: GuidedView
+    private lateinit var keyboardButton: View
     private lateinit var modeButton: android.widget.ImageButton
     private var shownPrompt: Prompt<*>? = null
     private val refresh = { update() }
@@ -67,11 +68,13 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         more = ui.icon(R.drawable.ic_more, R.string.menu, fg) { showMenu(more) }
         modeButton = ui.icon(R.drawable.ic_grid, R.string.guided_view, fg) { toggleGuided() }
         modeButton.visibility = View.GONE
+        val keyboardButton = ui.icon(R.drawable.ic_keyboard, R.string.keyboard, fg) { term.showKeyboard() }
+        this.keyboardButton = keyboardButton
         val top = ui.row(
             ui.icon(R.drawable.ic_back, R.string.back, fg) { finish() },
             tabScroll.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) },
             modeButton,
-            ui.icon(R.drawable.ic_keyboard, R.string.keyboard, fg) { term.showKeyboard() },
+            keyboardButton,
             more,
         )
         term = TerminalView(this, this)
@@ -167,7 +170,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
                 }, 5)
                 layoutParams = ui.lp(ui.dp(8), ui.dp(8), r = 8)
             }
-            val name = ui.oneLine(ui.text(s.host.title, 15f, if (on) fg else soft, bold = on)).apply { maxWidth = ui.dp(180) }
+            val name = ui.oneLine(ui.text(s.host.title.removePrefix("telnet://"), 15f, if (on) fg else soft, bold = on)).apply { maxWidth = ui.dp(180) }
             val stateName = getString(when (s.state) { State.CONNECTED -> R.string.st_connected; State.CLOSED -> R.string.st_closed; else -> R.string.st_connecting })
             val tab = ui.row(dot, name).apply {
                 setPadding(ui.dp(14), 0, ui.dp(14), 0)
@@ -219,9 +222,15 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private fun updateGuided() {
         val s = Sessions.current
         val screen = if (s != null && s.host.guided && s.state == State.CONNECTED && s.prompt == null) s.terminal.guided() else null
+        // In un menu si sceglie con i pulsanti o con i tasti fisici: la tastiera coprirebbe le voci.
+        val menu = screen != null && screen.options.isNotEmpty()
+        if (menu && !wasMenu) term.hideKeyboard()
+        wasMenu = menu
         if (screen != null) guided.show(screen) else guided.forget()
         guided.visibility = if (screen != null) View.VISIBLE else View.GONE
         modeButton.visibility = if (s != null && (s.host.guided || s.host.telnet)) View.VISIBLE else View.GONE
+        // Nella vista guidata la tastiera si apre toccando il campo.
+        keyboardButton.visibility = if (screen != null) View.GONE else View.VISIBLE
         val on = s?.host?.guided == true
         modeButton.setImageResource(if (on) R.drawable.ic_terminal else R.drawable.ic_grid)
         modeButton.contentDescription = getString(if (on) R.string.terminal_view else R.string.guided_view)
@@ -234,6 +243,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         updateGuided()
     }
 
+    private var wasMenu = false
     private var busyUntil = 0L
 
     private val guidedActions = object : GuidedView.Actions {

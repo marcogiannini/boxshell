@@ -97,7 +97,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
             val cols = when {
                 s.options.any { it.label.length > 22 } -> 1
                 width >= ui.dp(560) -> 3
-                width >= ui.dp(300) -> 2
+                width >= ui.dp(270) -> 2
                 else -> 1
             }
             for (group in s.options.chunked(cols)) {
