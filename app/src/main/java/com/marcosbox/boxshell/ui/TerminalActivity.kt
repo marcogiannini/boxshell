@@ -64,6 +64,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
         tabs = ui.row()
         tabScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }
+        // Quando compaiono o spariscono le icone lo spazio cambia: la scheda attiva resta in vista.
+        tabScroll.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) v.post { currentTab?.let { tabScroll.scrollTo(it.left, 0) } } }
         lateinit var more: View
         more = ui.icon(R.drawable.ic_more, R.string.menu, fg) { showMenu(more) }
         modeButton = ui.icon(R.drawable.ic_grid, R.string.guided_view, fg) { toggleGuided() }
@@ -137,6 +139,12 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         term.session = null
     }
 
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        // La tastiera lasciata aperta dalla schermata precedente si può chiudere solo ora.
+        if (has && (wasMenu || shownPrompt is Prompt.HostKey)) term.postDelayed({ if (wasMenu || shownPrompt is Prompt.HostKey) term.hideKeyboard() }, 250)
+    }
+
     override fun onNewIntent(i: Intent?) { super.onNewIntent(i); update() }
 
     // --- stato --------------------------------------------------------------------
@@ -180,6 +188,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
                 setOnClickListener { Sessions.current = s; update() }
             }
             tabs.addView(tab)
+            if (on) currentTab = tab
             if (on && lastTab !== s) tab.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
                 // La posizione della scheda si conosce solo dopo la disposizione.
                 override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
@@ -192,6 +201,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     }
 
     private var lastTab: TermSession? = null
+    private var currentTab: View? = null
 
     private fun buildStatus(s: TermSession) {
         status.removeAllViews()

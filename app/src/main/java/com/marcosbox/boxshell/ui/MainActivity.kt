@@ -172,7 +172,10 @@ class MainActivity : BaseActivity() {
 
     private fun connect(h: Host) { Sessions.open(h); showTerminal() }
 
-    private fun showTerminal() = startActivity(Intent(this, TerminalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    private fun showTerminal() {
+        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(search.windowToken, 0)
+        startActivity(Intent(this, TerminalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
 
     /** Collegamento rapido: se l'indirizzo è già salvato usa l'host salvato. */
     private fun go() {
