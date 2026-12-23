@@ -157,8 +157,8 @@ def prova():
     for _ in range(4):
         sh("shell", "input", "swipe", "160", "500", "160", "120", "200"); time.sleep(1)
     trova("Donate on Ko-fi"); foto("sostieni"); tocca("Donate on Ko-fi"); time.sleep(3)
-    davanti = [r for r in sh("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in r]
-    assert davanti and P not in davanti[0], "Il link Ko-fi non ha aperto il browser: %s" % davanti
+    # Si guarda la richiesta e non il browser: quello dell'emulatore con Android 8 si chiude da solo.
+    assert any("START u0" in r and "ko-fi.com" in r for r in sh("logcat", "-d").splitlines()), "Il link Ko-fi non è stato aperto"
     sh("shell", "input", "keyevent", "4")
     time.sleep(2)
     if P not in "".join(r for r in sh("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in r):
@@ -224,7 +224,7 @@ log = sh("logcat", "-d")
 open("schermate/logcat.txt", "w").write(log)
 righe = log.splitlines()
 for i, r in enumerate(righe):
-    if "FATAL EXCEPTION" in r:
+    if "FATAL EXCEPTION" in r and any(P in x for x in righe[i:i + 3]):
         print("\n".join(righe[i:i + 30]))
         esito = 1
         break
