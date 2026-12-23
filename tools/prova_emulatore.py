@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Usa l'app sull'emulatore come farebbe una persona e controlla il risultato sul server SSH del computer.
+
+Si aspetta un utente «prova» con password «prova» sul computer, che l'emulatore vede come 10.0.2.2.
+Le schermate finiscono in schermate/.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+P = "com.marcosbox.boxshell"
+SEGNO = "/tmp/boxshell-prova"
+
+
+def sh(*a, check=False):
+    r = subprocess.run(["adb", *a], capture_output=True, timeout=90)
+    out = (r.stdout + r.stderr).decode("utf-8", "replace")
+    if check and r.returncode:
+        raise SystemExit("adb %s: %s" % (" ".join(a), out))
+    return out
+
+
+def nodi():
+    for _ in range(5):
+        sh("shell", "rm", "-f", "/sdcard/ui.xml")
+        sh("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        x = subprocess.run(["adb", "exec-out", "cat", "/sdcard/ui.xml"], capture_output=True).stdout.decode("utf-8", "replace")
+        if x.startswith("<?xml"):
+            return [n.attrib for n in ET.fromstring(x).iter("node")]
+        time.sleep(1)
+    return []
+
+
+def testi():
+    return [n.get("text") or n.get("content-desc") for n in nodi() if n.get("text") or n.get("content-desc")]
+
+
+def trova(testo, secondi=20, ultimo=False):
+    fine = time.time() + secondi
+    while time.time() < fine:
+        t = [n for n in nodi() if testo in (n.get("text") or "") or testo in (n.get("content-desc") or "")]
+        if t:
+            return t[-1 if ultimo else 0]
+        time.sleep(1)
+    foto("errore")
+    raise SystemExit("Non trovo «%s». Sullo schermo: %s" % (testo, testi()))
+
+
+def tocca(testo, **k):
+    n = trova(testo, **k)
+    a, b, c, d = map(int, re.findall(r"\d+", n["bounds"]))
+    sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2))
+    time.sleep(1.5)
+
+
+def scrivi(t):
+    sh("shell", "input", "text", t.replace(" ", "%s"))
+
+
+numero = 0
+
+
+def foto(nome):
+    global numero
+    numero += 1
+    with open("schermate/%02d-%s.png" % (numero, nome), "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+
+def comando(nome, secondi=20):
+    """Scrive un comando nel terminale e aspetta che il server lo abbia eseguito."""
+    f = "%s-%s" % (SEGNO, nome)
+    scrivi("stty size > " + f)
+    sh("shell", "input", "keyevent", "66")
+    fine = time.time() + secondi
+    while time.time() < fine:
+        r = subprocess.run(["sudo", "cat", f], capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+        time.sleep(0.5)
+    foto("errore")
+    raise SystemExit("Il comando «%s» non è arrivato al server. Sullo schermo: %s" % (nome, testi()))
+
+
+def ok(s):
+    print("OK  " + s, flush=True)
+
+
+def prova():
+    sh("install", "-r", "app/build/outputs/apk/release/app-release.apk", check=True)
+    sh("shell", "pm", "grant", P, "android.permission.POST_NOTIFICATIONS")
+    sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity")
+    trova("No saved hosts"); foto("elenco-vuoto"); ok("avvio")
+
+    sh("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "ssh://prova@10.0.2.2")
+    tocca("Connect to prova@10.0.2.2")
+    trova("First connection"); foto("chiave-server")
+    tocca("Accept and connect")
+    trova("Password for prova"); scrivi("prova"); foto("password")
+    tocca("Connect", ultimo=True)
+    time.sleep(4)
+    misura = comando("login"); foto("terminale"); ok("login e comando, terminale %s" % misura)
+
+    scrivi("ls --color=always -la /etc | head -40"); sh("shell", "input", "keyevent", "66"); time.sleep(2); foto("colori")
+    sh("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    sh("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(4)
+    girato = comando("orizzontale"); foto("orizzontale")
+    assert girato != misura, "La rotazione non ha cambiato le dimensioni: %s" % girato
+    sh("shell", "settings", "put", "system", "user_rotation", "0"); time.sleep(4); ok("rotazione, terminale %s" % girato)
+
+    sh("shell", "input", "keyevent", "3"); time.sleep(20)
+    n = sh("shell", "dumpsys", "activity", "services", P)
+    assert "isForeground=true" in n, "Il servizio non è in primo piano:\n" + n[:1500]
+    sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity")
+    # A seconda della versione si riapre la schermata in cui si era.
+    if "Open sessions" in testi():
+        foto("sessioni"); tocca("prova@10.0.2.2")
+    time.sleep(2); comando("sfondo"); ok("sessione viva in background, servizio in primo piano")
+
+    subprocess.run(["sudo", "pkill", "-u", "prova", "sshd"]); time.sleep(8)
+    comando("riconnesso", 30); foto("riconnesso"); ok("riconnessione automatica senza richiedere la password")
+
+    tocca("More actions"); foto("menu"); tocca("Disconnect"); trova("Add host"); ok("disconnessione")
+
+    tocca("SSH keys"); tocca("Generate key"); foto("genera"); tocca("Generate key", ultimo=True)
+    trova("ssh-ed25519", 30); foto("chiavi"); ok("chiave generata e cifrata nel Keystore")
+    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+    tocca("Settings"); foto("impostazioni"); trova("Terminal appearance"); ok("impostazioni")
+    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+
+    tocca("Add host"); time.sleep(1); scrivi("prova@10.0.2.2"); foto("nuovo-host"); tocca("Save")
+    trova("Hosts"); foto("elenco"); tocca("prova@10.0.2.2"); trova("Password for prova"); ok("host salvato, chiave del server ricordata")
+
+
+os.makedirs("schermate", exist_ok=True)
+subprocess.run("sudo rm -f %s-*" % SEGNO, shell=True)
+esito = 0
+try:
+    prova()
+except (SystemExit, AssertionError, subprocess.TimeoutExpired) as e:
+    print("ERRORE  %s" % e, flush=True)
+    esito = 1
+log = sh("logcat", "-d")
+open("schermate/logcat.txt", "w").write(log)
+righe = log.splitlines()
+for i, r in enumerate(righe):
+    if "FATAL EXCEPTION" in r:
+        print("\n".join(righe[i:i + 30]))
+        esito = 1
+        break
+sys.exit(esito)

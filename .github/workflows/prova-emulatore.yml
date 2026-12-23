@@ -1,6 +1,6 @@
 name: Prova su emulatore
 
-# Installa l'APK su Android 8, 14 e 15, apre le schermate e si ferma se l'app va in errore.
+# Installa l'APK su Android 8, 14 e 15, la usa contro un server SSH vero e si ferma al primo problema.
 on:
   workflow_dispatch:
   pull_request:
@@ -36,7 +36,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          script: bash tools/prova-emulatore.sh
+          script: python3 tools/prova_emulatore.py
       - uses: actions/upload-artifact@v5
         if: always()
         with:
