@@ -18,11 +18,13 @@ import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import com.marcosbox.boxshell.R
+import com.marcosbox.boxshell.data.Host
 import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.session.Prompt
 import com.marcosbox.boxshell.session.Sessions
 import com.marcosbox.boxshell.session.State
 import com.marcosbox.boxshell.session.TermSession
+import com.marcosbox.boxshell.term.GuidedScreen
 import com.marcosbox.boxshell.term.Key
 import com.marcosbox.boxshell.term.Keys
 import com.marcosbox.boxshell.term.Style
@@ -39,6 +41,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private lateinit var promptLayer: FrameLayout
     private lateinit var ctrlKey: TextView
     private lateinit var altKey: TextView
+    private lateinit var guided: GuidedView
+    private lateinit var modeButton: android.widget.ImageButton
     private var shownPrompt: Prompt<*>? = null
     private val refresh = { update() }
 
@@ -61,9 +65,12 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         tabScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }
         lateinit var more: View
         more = ui.icon(R.drawable.ic_more, R.string.menu, fg) { showMenu(more) }
+        modeButton = ui.icon(R.drawable.ic_grid, R.string.guided_view, fg) { toggleGuided() }
+        modeButton.visibility = View.GONE
         val top = ui.row(
             ui.icon(R.drawable.ic_back, R.string.back, fg) { finish() },
             tabScroll.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) },
+            modeButton,
             ui.icon(R.drawable.ic_keyboard, R.string.keyboard, fg) { term.showKeyboard() },
             more,
         )
@@ -76,7 +83,14 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         }
         functionKeys = buildFunctionKeys()
         keys = buildKeys()
-        val root = ui.column(top, center.apply { layoutParams = ui.lp(h = 0, weight = 1f) }, status, functionKeys, keys)
+        // La vista guidata copre terminale e tasti senza cambiarne le misure: il gestionale non si accorge di nulla.
+        guided = GuidedView(ui, guidedActions).apply { visibility = View.GONE }
+        val work = FrameLayout(this).apply {
+            addView(ui.column(center.apply { layoutParams = ui.lp(h = 0, weight = 1f) }, status, functionKeys, keys), FrameLayout.LayoutParams(-1, -1))
+            addView(guided, FrameLayout.LayoutParams(-1, -1))
+            layoutParams = ui.lp(h = 0, weight = 1f)
+        }
+        val root = ui.column(top, work)
         root.setBackgroundColor(chrome)
         ui.setContent(root, chrome)
         root.addOnLayoutChangeListener { v, _, t, _, bottom, _, _, _, _ ->
@@ -131,8 +145,9 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         buildTabs(s)
         buildStatus(s)
         showPrompt(s)
+        updateGuided()
         // Appena collegati si può scrivere: la tastiera si apre una volta sola per sessione.
-        if (s.state == State.CONNECTED && s.prompt == null && s.host.shell && keyboardFor !== s) {
+        if (s.state == State.CONNECTED && s.prompt == null && s.host.shell && !s.host.guided && keyboardFor !== s) {
             keyboardFor = s
             term.post { if (hasWindowFocus()) term.showKeyboard() }
         }
@@ -188,6 +203,60 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         })
         if (s.state != State.CONNECTING) action(R.string.reconnect) { s.connect() }
         action(if (s.state == State.CONNECTING) R.string.cancel else R.string.close) { Sessions.remove(s) }
+    }
+
+    // --- vista guidata -------------------------------------------------------------
+
+    private val guidedUpdate = Runnable { updateGuided() }
+
+    /** I gestionali disegnano lo schermo a pezzi: si aspetta che si fermi prima di interpretarlo. */
+    override fun screenDrawn() {
+        val v = guided
+        v.removeCallbacks(guidedUpdate)
+        v.postDelayed(guidedUpdate, 90)
+    }
+
+    private fun updateGuided() {
+        val s = Sessions.current
+        val screen = if (s != null && s.host.guided && s.state == State.CONNECTED && s.prompt == null) s.terminal.guided() else null
+        if (screen != null) guided.show(screen) else guided.forget()
+        guided.visibility = if (screen != null) View.VISIBLE else View.GONE
+        modeButton.visibility = if (s != null && (s.host.guided || s.host.telnet)) View.VISIBLE else View.GONE
+        val on = s?.host?.guided == true
+        modeButton.setImageResource(if (on) R.drawable.ic_terminal else R.drawable.ic_grid)
+        modeButton.contentDescription = getString(if (on) R.string.terminal_view else R.string.guided_view)
+    }
+
+    private fun toggleGuided() {
+        val s = Sessions.current ?: return
+        s.host.guided = !s.host.guided
+        Store.host(s.host.id)?.let { it.guided = s.host.guided; Store.putHost(it) }
+        updateGuided()
+    }
+
+    private var busyUntil = 0L
+
+    private val guidedActions = object : GuidedView.Actions {
+        override fun key(k: Key) = term.press(k)
+        override fun openKeyboard() = term.showKeyboard()
+
+        override fun choose(o: GuidedScreen.Option) {
+            val s = Sessions.current ?: return
+            val before = s.terminal.guided() ?: return
+            val now = android.os.SystemClock.uptimeMillis()
+            // Un doppio tocco non deve finire nella schermata successiva; e la voce dev'essere ancora sullo schermo.
+            if (now < busyUntil || o !in before.options || before.value.isNotEmpty()) return
+            busyUntil = now + 700
+            term.type(o.key)
+            when (s.host.menuEnter) {
+                Host.ENTER_ALWAYS -> term.press(Key.ENTER)
+                // Automatico: se dopo un attimo il menu è ancora lì con la scelta scritta, il gestionale aspetta Invio.
+                Host.ENTER_AUTO -> term.postDelayed({
+                    val after = s.terminal.guided()
+                    if (Sessions.current === s && after != null && after == before.copy(value = o.key)) term.press(Key.ENTER)
+                }, 450)
+            }
+        }
     }
 
     // --- domande durante la connessione ------------------------------------------------
@@ -259,7 +328,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     // --- barra dei tasti ---------------------------------------------------------------
 
-    private fun key(label: String, desc: String, repeat: Boolean = false, f: () -> Unit): TextView = ui.text(label, 14f, fg).apply {
+    private fun key(label: String, desc: String, repeat: Boolean = false, f: () -> Unit): TextView = ui.text(label, if (label.length == 1) 19f else 14f, fg).apply {
         gravity = Gravity.CENTER
         contentDescription = desc
         background = ui.ripple(null, 6)

@@ -43,6 +43,8 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         fun openLink(url: String)
         fun fontChanged(sp: Float)
         fun modifiersChanged()
+        /** Chiamata a ogni ridisegno: il contenuto può essere cambiato. */
+        fun screenDrawn()
     }
 
     var session: TermSession? = null
@@ -183,6 +185,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         }
         if (selecting) drawHandles(canvas)
         if (f.scroll > 0) drawScrollbar(canvas, f)
+        host.screenDrawn()
     }
 
     private fun cellBg(f: Frame, i: Int, line: Long, col: Int): Int {

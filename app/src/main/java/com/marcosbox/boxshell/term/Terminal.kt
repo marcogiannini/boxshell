@@ -879,6 +879,10 @@ class Terminal(cols: Int, rows: Int, private val maxScrollback: Int = 10_000) {
     @Synchronized
     fun screenText(): List<String> = scr.map { l -> StringBuilder().also { l.appendTo(it, 0, cols) }.toString() }
 
+    /** Schermo interpretato, oppure null se non è un menu o una richiesta. */
+    @Synchronized
+    fun guided(): GuidedScreen? = ScreenReader.read(screenText(), if (wrapNext) cx + 1 else cx, cy)
+
     val cursorX get() = cx
     val cursorY get() = cy
     val historySize: Int @Synchronized get() = histCount

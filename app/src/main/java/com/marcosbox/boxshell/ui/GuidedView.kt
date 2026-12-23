@@ -1,0 +1,170 @@
+package com.marcosbox.boxshell.ui
+
+import android.annotation.SuppressLint
+import android.graphics.Typeface
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.marcosbox.boxshell.R
+import com.marcosbox.boxshell.data.Store
+import com.marcosbox.boxshell.term.GuidedScreen
+import com.marcosbox.boxshell.term.Key
+import com.marcosbox.boxshell.term.ScreenReader
+
+/**
+ * Vista guidata: mostra la schermata del gestionale con pulsanti e campi.
+ * Non prende mai il fuoco: tasti fisici e lettore di codici scrivono sempre nel terminale che sta sotto.
+ */
+@SuppressLint("ViewConstructor")
+class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.a) {
+    interface Actions {
+        fun choose(o: GuidedScreen.Option)
+        fun key(k: Key)
+        fun openKeyboard()
+    }
+
+    private val body = ui.column()
+    private val scroll = ScrollView(ui.a)
+    private val label = ui.text("", 14f, ui.muted)
+    private val value = ui.text("", 20f, mono = true)
+    private val field = ui.column(label, value)
+    private val keys = ui.row()
+    private var shown: GuidedScreen? = null
+
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(ui.bg)
+        isClickable = true // i tocchi non devono arrivare al terminale coperto
+        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        body.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
+        scroll.addView(body)
+        addView(scroll, ui.lp(h = 0, weight = 1f))
+
+        field.apply {
+            background = ui.ripple(ui.shape(ui.surface, 12).also { it.setStroke(ui.dp(2), ui.accent) })
+            setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
+            minimumHeight = ui.dp(60)
+            setOnClickListener { on.openKeyboard() }
+        }
+        val enter = ui.button(ui.a.getString(R.string.enter), primary = true) { on.key(Key.ENTER) }.apply { minHeight = ui.dp(60) }
+        val esc = ui.button("Esc", color = ui.ink) { on.key(Key.ESC) }.apply { minHeight = ui.dp(60) }
+        val bottom = ui.column(
+            keys,
+            ui.row(
+                esc.apply { layoutParams = ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, r = 8) },
+                field.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = 8) },
+                enter.apply { layoutParams = ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT) },
+            ),
+        ).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(12)); setBackgroundColor(ui.bg) }
+        addView(View(ui.a).apply { setBackgroundColor(ui.line) }, ui.lp(h = 1))
+        addView(bottom)
+    }
+
+    fun show(s: GuidedScreen) {
+        val old = shown
+        if (s == old) return
+        shown = s
+        showValue(s)
+        // Mentre si scrive cambia solo il valore: il resto non va ricostruito.
+        if (old != null && old.copy(value = s.value, prompt = s.prompt) == s) return
+        build(s)
+        if (old?.title != s.title || old.options != s.options) scroll.scrollTo(0, 0)
+    }
+
+    fun forget() { shown = null }
+
+    private fun showValue(s: GuidedScreen) {
+        label.text = if (s.prompt.isEmpty()) ui.a.getString(R.string.type_here) else ScreenReader.readable(s.prompt)
+        val secret = Regex("(?i)passw|\\bpin\\b|\\bpwd\\b").containsMatchIn(s.prompt)
+        // Il server non rimanda indietro le password: senza questo avviso il campo sembrerebbe bloccato.
+        value.typeface = if (secret && s.value.isEmpty()) Typeface.DEFAULT else Typeface.MONOSPACE
+        value.textSize = if (secret && s.value.isEmpty()) 15f else 20f
+        value.setTextColor(if (secret && s.value.isEmpty()) ui.muted else ui.ink)
+        value.text = if (secret && s.value.isEmpty()) ui.a.getString(R.string.hidden_typing) else s.value + "▏"
+        field.contentDescription = "${label.text}: ${s.value}"
+    }
+
+    private fun build(s: GuidedScreen) {
+        body.removeAllViews()
+        if (s.title.isNotEmpty()) body.addView(ui.text(s.title, 22f, bold = true).apply { layoutParams = ui.lp(l = 4, t = 4, r = 4, b = 12) })
+        if (s.lines.isNotEmpty()) body.addView(details(s.lines))
+        if (s.options.isNotEmpty()) {
+            val width = (if (width > 0) width else resources.displayMetrics.widthPixels) - ui.dp(24)
+            val cols = when {
+                s.options.any { it.label.length > 22 } -> 1
+                width >= ui.dp(560) -> 3
+                width >= ui.dp(300) -> 2
+                else -> 1
+            }
+            for (group in s.options.chunked(cols)) {
+                val row = LinearLayout(ui.a)
+                for (i in 0 until cols) {
+                    val o = group.getOrNull(i)
+                    val v = if (o != null) tile(o) else View(ui.a)
+                    // Le mattonelle della stessa riga restano alte uguali anche se un'etichetta va a capo.
+                    row.addView(v, ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, r = if (i < cols - 1) 8 else 0))
+                }
+                body.addView(row, ui.lp(b = 8))
+            }
+        }
+        keys.removeAllViews()
+        for (k in s.functionKeys.take(4)) keys.addView(ui.button(k.key + "  " + ScreenReader.readable(k.label), color = ui.ink) { on.key(Key.valueOf(k.key)) }.apply {
+            setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8))
+            layoutParams = ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, r = 6, b = 8)
+        })
+    }
+
+    private fun tile(o: GuidedScreen.Option): View {
+        val badge = ui.text(o.key, 17f, ui.accent, bold = true)
+        val icon = iconFor(o.label)
+        val top = ui.row(badge.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
+        if (icon != 0) top.addView(ImageView(ui.a).apply {
+            setImageResource(icon)
+            imageTintList = android.content.res.ColorStateList.valueOf(ui.muted)
+            layoutParams = ui.lp(ui.dp(24), ui.dp(24))
+        })
+        val name = ui.text(ScreenReader.readable(o.label), 17f, bold = true).apply { maxLines = 2; layoutParams = ui.lp(t = 6) }
+        return ui.column(top, name).apply {
+            background = ui.ripple(ui.shape(ui.surface, 12, ui.line))
+            setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
+            minimumHeight = ui.dp(80)
+            contentDescription = "${o.key}, ${ScreenReader.readable(o.label)}"
+            setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); on.choose(o) }
+        }
+    }
+
+    private fun details(lines: List<GuidedScreen.Line>): View {
+        val card = ui.card()
+        for (l in lines) {
+            if (l.label.isEmpty()) {
+                val bad = ERROR.containsMatchIn(l.text)
+                // Il testo libero può essere una tabella: larghezza fissa e stessa misura del terminale.
+                card.addView(ui.text(l.text, if (bad) 16f else Store.fontSize, if (bad) ui.danger else ui.ink, bold = bad, mono = !bad).apply { layoutParams = ui.lp(t = 3, b = 3) })
+            } else card.addView(ui.row(
+                ui.text(ScreenReader.readable(l.label), 14f, ui.muted).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f, r = 8) },
+                ui.text(l.text, 17f, bold = true).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f) },
+            ).apply { setGravity(Gravity.TOP); layoutParams = ui.lp(t = 4, b = 4) })
+        }
+        return card
+    }
+
+    private companion object {
+        val ERROR = Regex("(?i)\\b(errore|error|errato|errata|non valid[oa]|non trovat[oa]|inesistente|attenzione|invalid)\\b")
+        val ICONS = listOf(
+            "accett|ricev|entrat|arriv|receiv" to R.drawable.ic_m_inbox,
+            "sped|consegn|ship|vettor|uscit" to R.drawable.ic_m_truck,
+            "inventar|cont[ae]|count" to R.drawable.ic_m_list,
+            "magazz|giacen|stock|articol|prodott|warehouse" to R.drawable.ic_m_box,
+            "operator|utent|user|login" to R.drawable.ic_m_user,
+            "util|impost|config|setup|setting" to R.drawable.ic_settings,
+            "stamp|print|etichett|label" to R.drawable.ic_m_print,
+            "cerca|ricerc|interrog|search|query" to R.drawable.ic_m_search,
+            "esci|uscire|fine|exit|quit|logout" to R.drawable.ic_close,
+        ).map { Regex("(?i)\\b(?:" + it.first + ")") to it.second }
+        fun iconFor(s: String): Int = ICONS.firstOrNull { it.first.containsMatchIn(s) }?.second ?: 0
+    }
+}

@@ -163,7 +163,21 @@ def prova():
     tocca("Connect to telnet://10.0.2.2:2323"); time.sleep(5)
     for x in ("prova", "prova"):
         scrivi(x); sh("shell", "input", "keyevent", "66"); time.sleep(3)
-    ok("telnet, terminale %s" % comando("telnet")); foto("telnet")
+    trova("Terminal"); ok("telnet, terminale %s" % comando("telnet")); foto("telnet")
+
+    for porta, atteso in ((2424, ["'6'", "'\\r'", "SCELTA 6"]), (2425, ["'6'", "SCELTA 6"])):
+        sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity")
+        sh("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "telnet://10.0.2.2:%d" % porta)
+        tocca("Connect to telnet://10.0.2.2:%d" % porta)
+        trova("Cambio operatore"); foto("guidata-menu"); tocca("Inventario")
+        trova("Giacenza"); time.sleep(2); foto("guidata-dati")
+        righe = open("/tmp/gestionale-%d.log" % porta).read().split("\n")[:-1]
+        assert righe == atteso, "Porta %d, il server ha ricevuto %s" % (porta, righe)
+        scrivi("1248"); time.sleep(1); foto("guidata-valore"); trova("1248"); tocca("Enter", ultimo=True)
+        trova("ERRORE"); foto("guidata-errore")
+        assert "QUANTITA 1248" in open("/tmp/gestionale-%d.log" % porta).read()
+        ok("vista guidata, scelta e quantità sulla porta %d" % porta)
+    tocca("Show the terminal"); foto("guidata-spenta"); assert "Enter" not in testi(); ok("ritorno al terminale")
 
 
 os.makedirs("schermate", exist_ok=True)
@@ -174,6 +188,20 @@ try:
 except (SystemExit, AssertionError, subprocess.TimeoutExpired) as e:
     print("ERRORE  %s" % e, flush=True)
     esito = 1
+# Miniature nel registro della prova, per guardarle senza scaricare l'archivio.
+if os.environ.get("MINIATURE"):
+    import base64
+    import glob
+    import io
+    from PIL import Image
+    for f in sorted(glob.glob("schermate/*.png")):
+        im = Image.open(f).convert("RGB")
+        im.thumbnail((400, 640))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=70)
+        t = base64.b64encode(b.getvalue()).decode()
+        for i in range(0, len(t), 4000):
+            print("MINI %s %s" % (os.path.basename(f), t[i:i + 4000]))
 log = sh("logcat", "-d")
 open("schermate/logcat.txt", "w").write(log)
 righe = log.splitlines()

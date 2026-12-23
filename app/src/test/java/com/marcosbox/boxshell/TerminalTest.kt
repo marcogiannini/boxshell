@@ -3,8 +3,10 @@ package com.marcosbox.boxshell
 import com.marcosbox.boxshell.data.Address
 import com.marcosbox.boxshell.term.CharWidth
 import com.marcosbox.boxshell.term.Frame
+import com.marcosbox.boxshell.term.GuidedScreen
 import com.marcosbox.boxshell.term.Key
 import com.marcosbox.boxshell.term.Keys
+import com.marcosbox.boxshell.term.ScreenReader
 import com.marcosbox.boxshell.term.Style
 import com.marcosbox.boxshell.term.Terminal
 import org.junit.Assert.assertArrayEquals
@@ -86,6 +88,33 @@ class TerminalTest {
         assertArrayEquals("$esc[1;5D".toByteArray(), Keys.encode(Key.LEFT, true, false, false, false))
         assertArrayEquals(byteArrayOf(3), Keys.text("c", ctrl = true, alt = false))
         assertArrayEquals(byteArrayOf(27, 'f'.code.toByte()), Keys.text("f", ctrl = false, alt = true))
+    }
+
+    private fun screen(vararg l: String) = Terminal(40, 16).also { it.feed(l.joinToString("\r\n")) }.guided()
+
+    @Test fun riconosceIlMenuDelGestionale() {
+        val s = screen("FONDEDIL S.R.L.", "", "1 MAGAZZINO", "2 SPEDIZIONE", "4 SPED DIRETTA", "5 ACCETTAZIONE", "6 INVENTARIO",
+            "7 UTILITY", "8 CAMBIO OPERATORE", "", "SCELTA:")!!
+        assertEquals("FONDEDIL S.R.L.", s.title); assertEquals("SCELTA", s.prompt); assertEquals("", s.value)
+        assertEquals(listOf("1", "2", "4", "5", "6", "7", "8"), s.options.map { it.key })
+        assertEquals("Sped diretta", ScreenReader.readable(s.options[2].label)); assertTrue(s.lines.isEmpty())
+    }
+
+    @Test fun riconosceUnaRichiestaConDati() {
+        val s = screen("PRELIEVO", "ARTICOLO: AB-123 VITE 5X40", "12 PEZZI DISPONIBILI", "ERRORE QUANTITA", "F3=ESCI  F5=CONFERMA TUTTO", "QUANTITA: 7")!!
+        assertTrue(s.options.isEmpty()); assertEquals("QUANTITA", s.prompt); assertEquals("7", s.value)
+        assertEquals(GuidedScreen.Line("ARTICOLO", "AB-123 VITE 5X40"), s.lines[0]); assertEquals("12 PEZZI DISPONIBILI", s.lines[1].text)
+        assertEquals(listOf(GuidedScreen.Option("F3", "ESCI"), GuidedScreen.Option("F5", "CONFERMA TUTTO")), s.functionKeys)
+    }
+
+    @Test fun menuSuDueColonneEConZeroInFondo() {
+        val s = screen("MENU", "1. Carico     2. Scarico", "3. Trasferimento", "0. Uscita", "Scelta: 3")!!
+        assertEquals(listOf("1", "2", "3", "0"), s.options.map { it.key }); assertEquals("Scarico", s.options[1].label); assertEquals("3", s.value)
+    }
+
+    @Test fun laShellRestaTerminale() {
+        assertNull(screen("marco@server:~$ ")); assertNull(screen("marco@server:~$ ls", "1 file", "12 altri", "marco@server:~$ "))
+        assertNull(screen("root@router:/# ls -la")); assertNull(screen("router> "))
     }
 
     @Test fun larghezze() {

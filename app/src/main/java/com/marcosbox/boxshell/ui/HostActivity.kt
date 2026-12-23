@@ -71,6 +71,8 @@ class HostActivity : BaseActivity() {
         val body = ui.page(ui.header(getString(if (old == null) R.string.add_host else R.string.edit_host)), save)
         user.view.layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, t = 12, r = 12)
         port.view.layoutParams = ui.lp(ui.dp(96), ViewGroup.LayoutParams.WRAP_CONTENT, t = 12)
+        val guidedRow = ui.toggle(R.string.f_guided, R.string.n_guided, h.guided) { h.guided = it } as LinearLayout
+        val guidedSwitch = guidedRow.getChildAt(1) as android.widget.Switch
         val warning = ui.note(getString(R.string.telnet_warning))
         // Parti della pagina che riguardano solo SSH.
         val sshOnly = ArrayList<View>()
@@ -80,6 +82,7 @@ class HostActivity : BaseActivity() {
         }
         body.addView(ui.choice(R.string.f_protocol, listOf("ssh" to "SSH", "telnet" to "Telnet"), if (h.telnet) "telnet" else "ssh") {
             h.telnet = it == "telnet"
+            guidedSwitch.isChecked = h.telnet
             if (h.telnet && port.value == "22") port.edit.setText("23") else if (!h.telnet && port.value == "23") port.edit.setText("22")
             showProtocol()
         })
@@ -103,6 +106,9 @@ class HostActivity : BaseActivity() {
         body.addView(ui.section(R.string.session))
         body.addView(post.view)
         body.addView(ui.toggle(R.string.f_reconnect, R.string.n_reconnect, h.reconnect) { h.reconnect = it }.apply { layoutParams = ui.lp(t = 8) })
+        body.addView(guidedRow)
+        body.addView(ui.choice(R.string.f_menu_enter, listOf(Host.ENTER_AUTO to getString(R.string.enter_auto), Host.ENTER_ALWAYS to getString(R.string.enter_always),
+            Host.ENTER_NEVER to getString(R.string.enter_never)), h.menuEnter) { h.menuEnter = it })
         val advanced = ui.column(ui.toggle(R.string.f_compression, R.string.n_compression, h.compression) { h.compression = it })
         body.addView(advanced)
         advanced.addView(ui.toggle(R.string.f_agent, R.string.n_agent, h.agentForwarding) { h.agentForwarding = it })

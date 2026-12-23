@@ -27,6 +27,17 @@
     <string name="telnet_warning">Telnet is not encrypted: anyone on the same network can read everything, passwords included. Use it only on trusted networks and when SSH is not available.</string>
     <string name="closed_by_server">The server closed the connection</string>
     <string name="err_jump_telnet">%1$s uses Telnet and cannot be a jump host</string>
+    <string name="guided_view">Guided view</string>
+    <string name="terminal_view">Show the terminal</string>
+    <string name="f_guided">Guided view</string>
+    <string name="n_guided">Shows menus and prompts of text applications with buttons and fields. Anything else stays in the terminal.</string>
+    <string name="f_menu_enter">Enter after a menu choice</string>
+    <string name="enter_auto">Only if the program waits for it</string>
+    <string name="enter_always">Always</string>
+    <string name="enter_never">Never</string>
+    <string name="enter">Enter</string>
+    <string name="type_here">Type or scan a code</string>
+    <string name="hidden_typing">Type: the text is not shown</string>
     <string name="app_theme">App theme</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>

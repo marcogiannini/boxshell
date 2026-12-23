@@ -27,6 +27,17 @@
     <string name="telnet_warning">Telnet non è cifrato: chi è sulla stessa rete può leggere tutto, password comprese. Usalo solo su reti fidate e quando SSH non è disponibile.</string>
     <string name="closed_by_server">Il server ha chiuso il collegamento</string>
     <string name="err_jump_telnet">%1$s usa Telnet e non può fare da host ponte</string>
+    <string name="guided_view">Vista guidata</string>
+    <string name="terminal_view">Mostra il terminale</string>
+    <string name="f_guided">Vista guidata</string>
+    <string name="n_guided">Mostra menu e richieste dei gestionali con pulsanti e campi. Quando non li riconosce resta il terminale.</string>
+    <string name="f_menu_enter">Invio dopo la scelta dal menu</string>
+    <string name="enter_auto">Solo se il programma lo aspetta</string>
+    <string name="enter_always">Sempre</string>
+    <string name="enter_never">Mai</string>
+    <string name="enter">Invio</string>
+    <string name="type_here">Scrivi o leggi un codice</string>
+    <string name="hidden_typing">Scrivi: il testo non viene mostrato</string>
     <string name="app_theme">Tema dell’app</string>
     <string name="theme_dark">Scuro</string>
     <string name="theme_light">Chiaro</string>

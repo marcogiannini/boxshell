@@ -30,6 +30,17 @@ f_protocol|Protocollo|Protocol
 telnet_warning|Telnet non è cifrato: chi è sulla stessa rete può leggere tutto, password comprese. Usalo solo su reti fidate e quando SSH non è disponibile.|Telnet is not encrypted: anyone on the same network can read everything, passwords included. Use it only on trusted networks and when SSH is not available.
 closed_by_server|Il server ha chiuso il collegamento|The server closed the connection
 err_jump_telnet|%1$s usa Telnet e non può fare da host ponte|%1$s uses Telnet and cannot be a jump host
+guided_view|Vista guidata|Guided view
+terminal_view|Mostra il terminale|Show the terminal
+f_guided|Vista guidata|Guided view
+n_guided|Mostra menu e richieste dei gestionali con pulsanti e campi. Quando non li riconosce resta il terminale.|Shows menus and prompts of text applications with buttons and fields. Anything else stays in the terminal.
+f_menu_enter|Invio dopo la scelta dal menu|Enter after a menu choice
+enter_auto|Solo se il programma lo aspetta|Only if the program waits for it
+enter_always|Sempre|Always
+enter_never|Mai|Never
+enter|Invio|Enter
+type_here|Scrivi o leggi un codice|Type or scan a code
+hidden_typing|Scrivi: il testo non viene mostrato|Type: the text is not shown
 app_theme|Tema dell’app|App theme
 theme_dark|Scuro|Dark
 theme_light|Chiaro|Light

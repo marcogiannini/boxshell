@@ -25,6 +25,10 @@ class Host(
     var forwards: List<Forward> = emptyList(),
     var lastUsed: Long = 0,
     var telnet: Boolean = false,
+    /** Mostra menu e richieste con pulsanti e campi quando li riconosce. */
+    var guided: Boolean = telnet,
+    /** Invio dopo la scelta di una voce: [ENTER_AUTO], [ENTER_ALWAYS] o [ENTER_NEVER]. */
+    var menuEnter: String = ENTER_AUTO,
 ) {
     val address: String get() = Address.format(user, host, port, telnet)
     val title: String get() = name.ifBlank { address }
@@ -32,7 +36,7 @@ class Host(
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("user", user).put("host", host).put("port", port)
         .put("color", color).put("keyId", keyId).put("password", password).put("jumpId", jumpId).put("postLogin", postLogin)
         .put("compression", compression).put("agentForwarding", agentForwarding).put("shell", shell).put("reconnect", reconnect)
-        .put("lastUsed", lastUsed).put("telnet", telnet)
+        .put("lastUsed", lastUsed).put("telnet", telnet).put("guided", guided).put("menuEnter", menuEnter)
         .put("forwards", JSONArray().also { a ->
             for (f in forwards) a.put(JSONObject().put("type", f.type.name).put("listen", f.listenPort).put("host", f.destHost).put("port", f.destPort))
         })
@@ -40,6 +44,9 @@ class Host(
     companion object {
         const val KEY_AUTO = "auto"
         const val KEY_NONE = "none"
+        const val ENTER_AUTO = "auto"
+        const val ENTER_ALWAYS = "always"
+        const val ENTER_NEVER = "never"
 
         fun fromJson(o: JSONObject): Host {
             val fw = o.optJSONArray("forwards") ?: JSONArray()
@@ -52,6 +59,7 @@ class Host(
                     Forward(Forward.Type.valueOf(it.getString("type")), it.getInt("listen"), it.optString("host"), it.optInt("port"))
                 },
                 o.optLong("lastUsed"), o.optBoolean("telnet"),
+                o.optBoolean("guided", o.optBoolean("telnet")), o.optString("menuEnter", ENTER_AUTO),
             )
         }
     }
