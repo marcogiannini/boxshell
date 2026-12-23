@@ -1,5 +1,8 @@
 package com.marcosbox.boxshell.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -67,6 +70,13 @@ class SettingsActivity : BaseActivity() {
         body.addView(known)
         buildKnown()
 
+        body.addView(ui.section(R.string.support))
+        body.addView(ui.note(getString(R.string.support_note)))
+        body.addView(ui.button(getString(R.string.support_button), primary = true) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI)).addCategory(Intent.CATEGORY_BROWSABLE)) }
+            catch (e: ActivityNotFoundException) { ui.copy(KOFI); ui.toast(R.string.support_no_browser) }
+        })
+
         body.addView(ui.section(R.string.about))
         body.addView(ui.note(getString(R.string.about_text, packageManager.getPackageInfo(packageName, 0).versionName)))
     }
@@ -119,4 +129,6 @@ class SettingsActivity : BaseActivity() {
             ui.confirm(getString(R.string.forget_key_title, k.host), getString(R.string.forget_key_text), R.string.delete) { Store.removeKnown(k); buildKnown() }
         })
     }
+
+    private companion object { const val KOFI = "https://ko-fi.com/marcosbox" }
 }

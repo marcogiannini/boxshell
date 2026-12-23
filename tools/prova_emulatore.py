@@ -154,7 +154,18 @@ def prova():
     tocca("Dark"); tocca("Light"); time.sleep(3); foto("impostazioni-chiaro"); c = colori()
     assert "F6F7F9" in c, "Il tema chiaro non si applica: %s" % c
     tocca("Light"); tocca("Dark"); time.sleep(3); ok("impostazioni, tema chiaro e scuro")
-    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+    for _ in range(4):
+        sh("shell", "input", "swipe", "160", "500", "160", "120", "200"); time.sleep(1)
+    trova("Donate on Ko-fi"); foto("sostieni"); tocca("Donate on Ko-fi"); time.sleep(3)
+    davanti = [r for r in sh("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in r]
+    assert davanti and P not in davanti[0], "Il link Ko-fi non ha aperto il browser: %s" % davanti
+    sh("shell", "input", "keyevent", "4")
+    time.sleep(2)
+    if P not in "".join(r for r in sh("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in r):
+        sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity"); time.sleep(1)
+    ok("link per le donazioni")
+    if "Search or type user@host" not in testi():
+        sh("shell", "input", "keyevent", "4"); time.sleep(1)
 
     tocca("Add host"); time.sleep(1); scrivi("prova@10.0.2.2"); foto("nuovo-host"); tocca("Save")
     trova("Hosts"); foto("elenco"); tocca("prova@10.0.2.2"); trova("Password for prova"); ok("host salvato, chiave del server ricordata")

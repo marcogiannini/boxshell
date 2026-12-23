@@ -47,6 +47,12 @@ Nei segreti del repository servono `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_
 
 Aggiorna `versionName` e `versionCode` in `app/build.gradle.kts` e aggiungi `.github/release-notes/vX.Y.Z.md`.
 
+## Sostieni il progetto
+
+BoxShell è gratuita, open source e senza pubblicità. Se ti è utile, puoi offrirmi un caffè su Ko-fi.
+
+[![Sostienimi su Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/marcosbox)
+
 ## Licenza
 
 MIT. Usa [JSch](https://github.com/mwiede/jsch) (BSD) e [Bouncy Castle](https://www.bouncycastle.org) (MIT).

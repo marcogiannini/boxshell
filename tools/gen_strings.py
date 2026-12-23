@@ -153,6 +153,10 @@ known_note|I server che hai accettato. Se una chiave cambia, BoxShell blocca il 
 known_empty|Nessun server accettato finora.|No servers accepted yet.
 forget_key_title|Dimenticare la chiave di %1$s?|Forget the key of %1$s?
 forget_key_text|Al prossimo collegamento dovrai verificarla di nuovo.|You will have to check it again next time you connect.
+support|Sostieni il progetto|Support the project
+support_note|BoxShell è gratuita e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.|BoxShell is free and has no ads. If you find it useful, you can buy me a coffee.
+support_button|Dona su Ko-fi|Donate on Ko-fi
+support_no_browser|Nessun browser disponibile: indirizzo copiato|No browser available: address copied
 about|Informazioni|About
 about_text|BoxShell %1$s, di Marco Giannini. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.|BoxShell %1$s, by Marco Giannini. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
 st_connected|Collegato|Connected

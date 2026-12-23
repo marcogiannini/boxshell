@@ -20,4 +20,12 @@ Not included yet: Mosh, local shell, file transfer.
 
 Passwords and private keys are encrypted with an AES key held in the Android Keystore. Server keys must be accepted on first connection, and a changed key stops the connection. No data is collected.
 
+## Support the project
+
+BoxShell is free, open source and has no ads. If you find it useful, you can buy me a coffee on Ko-fi.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/marcosbox)
+
+## Build
+
 Build with `./gradlew assembleRelease`. MIT License.
