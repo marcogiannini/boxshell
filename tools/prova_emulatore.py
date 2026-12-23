@@ -41,7 +41,7 @@ def testi():
 def trova(testo, secondi=20, ultimo=False):
     fine = time.time() + secondi
     while time.time() < fine:
-        t = [n for n in nodi() if testo in (n.get("text") or "") or testo in (n.get("content-desc") or "")]
+        t = [n for n in nodi() if testo.lower() in (n.get("text") or "").lower() or testo.lower() in (n.get("content-desc") or "").lower()]
         if t:
             return t[-1 if ultimo else 0]
         time.sleep(1)
@@ -110,6 +110,7 @@ def prova():
     sh("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(4)
     girato = comando("orizzontale"); foto("orizzontale")
     assert girato != misura, "La rotazione non ha cambiato le dimensioni: %s" % girato
+    assert int(girato.split()[0]) >= 4, "In orizzontale restano troppo poche righe: %s" % girato
     sh("shell", "settings", "put", "system", "user_rotation", "0"); time.sleep(4); ok("rotazione, terminale %s" % girato)
 
     sh("shell", "input", "keyevent", "3"); time.sleep(20)

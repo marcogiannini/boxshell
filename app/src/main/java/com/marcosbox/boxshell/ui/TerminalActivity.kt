@@ -80,8 +80,25 @@ class TerminalActivity : Activity(), TerminalView.Callbacks {
         val root = ui.column(top, center.apply { layoutParams = ui.lp(h = 0, weight = 1f) }, status, functionKeys, keys)
         root.setBackgroundColor(chrome)
         ui.setContent(root, chrome)
+        root.addOnLayoutChangeListener { v, _, t, _, bottom, _, _, _, _ ->
+            val small = bottom - t - v.paddingTop - v.paddingBottom < ui.dp(300)
+            if (small != compact) { compact = small; v.post { applyCompact(top) } }
+        }
         keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
         askNotifications()
+    }
+
+    private var compact = false
+
+    /** Telefono in orizzontale con la tastiera aperta: lo spazio va al terminale, i tasti stanno su una riga sola. */
+    private fun applyCompact(top: View) {
+        top.visibility = if (compact) View.GONE else View.VISIBLE
+        keys.orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        for (i in 0 until keys.childCount) {
+            val row = keys.getChildAt(i) as LinearLayout
+            row.layoutParams = if (compact) ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) else ui.lp()
+            for (j in 0 until row.childCount) row.getChildAt(j).apply { layoutParams = ui.lp(0, ui.dp(if (compact) 36 else 44), 1f) }
+        }
     }
 
     private fun mix(a: Int, b: Int, percent: Int): Int {
