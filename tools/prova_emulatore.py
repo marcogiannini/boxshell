@@ -57,7 +57,8 @@ def tocca(testo, **k):
 
 
 def scrivi(t):
-    sh("shell", "input", "text", t.replace(" ", "%s"))
+    # Gli apici servono alla shell dell'emulatore, che altrimenti interpreta > e |.
+    sh("shell", "input text '%s'" % t.replace(" ", "%s"))
 
 
 numero = 0
