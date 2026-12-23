@@ -88,7 +88,14 @@ def comando(nome, secondi=20):
     scrivi("stty size > " + f)
     sh("shell", "input", "keyevent", "66")
     fine = time.time() + secondi
+    ancora = time.time() + 12
     while time.time() < fine:
+        if time.time() > ancora:
+            # La rete dell'emulatore a volte cade: quello che si scrive durante la riconnessione va perso.
+            print("..  «%s»: riscrivo il comando" % nome, flush=True)
+            scrivi("stty size > " + f)
+            sh("shell", "input", "keyevent", "66")
+            ancora = fine
         r = subprocess.run(["sudo", "cat", f], capture_output=True, text=True)
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()

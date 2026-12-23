@@ -286,7 +286,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         if (p == null) { if (s.state == State.CONNECTED) term.requestFocus(); return }
         promptLayer.setBackgroundColor(0x99000000.toInt())
         val card = when (p) {
-            is Prompt.HostKey -> hostKeyCard(p)
+            is Prompt.HostKey -> { term.hideKeyboard(); hostKeyCard(p) }
             is Prompt.Questions -> questionsCard(p)
         }
         card.background = ui.shape(ui.surface, 16)

@@ -114,10 +114,11 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
             }
         }
         keys.removeAllViews()
+        keys.setPadding(0, 0, 0, if (s.functionKeys.isEmpty()) 0 else ui.dp(8))
         val last = s.functionKeys.take(4).lastOrNull()
         for (k in s.functionKeys.take(4)) keys.addView(ui.button(k.key + "  " + ScreenReader.readable(k.label), color = ui.ink) { on.key(Key.valueOf(k.key)) }.apply {
             setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8))
-            layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = if (k === last) 0 else 8, b = 8)
+            layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = if (k === last) 0 else 8)
         })
     }
 
