@@ -1,0 +1,102 @@
+package com.marcosbox.boxshell.data
+
+import com.marcosbox.boxshell.ssh.Forward
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Un server salvato. */
+class Host(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    var name: String = "",
+    var user: String = "",
+    var host: String = "",
+    var port: Int = 22,
+    var color: Int = 0,
+    /** [KEY_AUTO], [KEY_NONE] oppure l'identificativo di una chiave. */
+    var keyId: String = KEY_AUTO,
+    /** Password cifrata con il Keystore, vuota se non salvata. */
+    var password: String = "",
+    var jumpId: String = "",
+    var postLogin: String = "",
+    var compression: Boolean = false,
+    var agentForwarding: Boolean = false,
+    var shell: Boolean = true,
+    var reconnect: Boolean = true,
+    var forwards: List<Forward> = emptyList(),
+    var lastUsed: Long = 0,
+) {
+    val address: String get() = Address.format(user, host, port)
+    val title: String get() = name.ifBlank { address }
+
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("user", user).put("host", host).put("port", port)
+        .put("color", color).put("keyId", keyId).put("password", password).put("jumpId", jumpId).put("postLogin", postLogin)
+        .put("compression", compression).put("agentForwarding", agentForwarding).put("shell", shell).put("reconnect", reconnect)
+        .put("lastUsed", lastUsed)
+        .put("forwards", JSONArray().also { a ->
+            for (f in forwards) a.put(JSONObject().put("type", f.type.name).put("listen", f.listenPort).put("host", f.destHost).put("port", f.destPort))
+        })
+
+    companion object {
+        const val KEY_AUTO = "auto"
+        const val KEY_NONE = "none"
+
+        fun fromJson(o: JSONObject): Host {
+            val fw = o.optJSONArray("forwards") ?: JSONArray()
+            return Host(
+                o.getString("id"), o.optString("name"), o.optString("user"), o.optString("host"), o.optInt("port", 22),
+                o.optInt("color"), o.optString("keyId", KEY_AUTO), o.optString("password"), o.optString("jumpId"),
+                o.optString("postLogin"), o.optBoolean("compression"), o.optBoolean("agentForwarding"), o.optBoolean("shell", true),
+                o.optBoolean("reconnect", true),
+                (0 until fw.length()).map { fw.getJSONObject(it) }.map {
+                    Forward(Forward.Type.valueOf(it.getString("type")), it.getInt("listen"), it.optString("host"), it.optInt("port"))
+                },
+                o.optLong("lastUsed"),
+            )
+        }
+    }
+}
+
+/** Chiave dell'utente: la parte privata è cifrata con il Keystore di Android. */
+class UserKey(val id: String, var name: String, val type: String, val publicKey: String, val fingerprint: String,
+              val hasPassphrase: Boolean, val secret: String) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("type", type).put("publicKey", publicKey)
+        .put("fingerprint", fingerprint).put("hasPassphrase", hasPassphrase).put("secret", secret)
+
+    companion object {
+        fun fromJson(o: JSONObject) = UserKey(o.getString("id"), o.optString("name"), o.optString("type"), o.optString("publicKey"),
+            o.optString("fingerprint"), o.optBoolean("hasPassphrase"), o.getString("secret"))
+    }
+}
+
+/** Indirizzi nella forma utente@host:porta, con gli IPv6 tra parentesi quadre. */
+object Address {
+    class Parsed(val user: String, val host: String, val port: Int)
+
+    fun format(user: String, host: String, port: Int): String {
+        val h = if (port != 22 && ':' in host) "[$host]" else host
+        return (if (user.isEmpty()) "" else "$user@") + h + if (port != 22) ":$port" else ""
+    }
+
+    /** null se il testo non è un indirizzo completo di utente. */
+    fun parse(text: String): Parsed? {
+        var t = text.trim().removePrefix("ssh://").removePrefix("ssh ").trim().trimEnd('/')
+        var port = 22
+        Regex("""\s+-p\s*(\d+)$""").find(t)?.let { port = it.groupValues[1].toIntOrNull() ?: return null; t = t.substring(0, it.range.first) }
+        val at = t.lastIndexOf('@')
+        if (at <= 0) return null
+        val user = t.substring(0, at)
+        var host = t.substring(at + 1)
+        if (host.startsWith("[")) {
+            val e = host.indexOf(']')
+            if (e < 0) return null
+            val rest = host.substring(e + 1)
+            if (rest.isNotEmpty()) port = rest.removePrefix(":").toIntOrNull() ?: return null
+            host = host.substring(1, e)
+        } else if (host.count { it == ':' } == 1) {
+            port = host.substringAfter(':').toIntOrNull() ?: return null
+            host = host.substringBefore(':')
+        }
+        if (host.isEmpty() || user.any { it.isWhitespace() } || host.any { it.isWhitespace() } || port !in 1..65535) return null
+        return Parsed(user, host, port)
+    }
+}

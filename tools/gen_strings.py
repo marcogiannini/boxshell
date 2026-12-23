@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Genera gli strings.xml in italiano e inglese. Modificare qui, non i file XML."""
+import os
+from xml.sax.saxutils import escape
+
+S = """
+app_name|BoxShell|BoxShell
+terminal|Terminale|Terminal
+back|Indietro|Back
+menu|Altre azioni|More actions
+keyboard|Mostra la tastiera|Show keyboard
+cancel|Annulla|Cancel
+close|Chiudi|Close
+ok|OK|OK
+save|Salva|Save
+add|Aggiungi|Add
+edit|Modifica|Edit
+delete|Elimina|Delete
+copy|Copia|Copy
+paste|Incolla|Paste
+open|Apri|Open
+copied|Copiato|Copied
+copy_failed|Testo troppo lungo da copiare|Text is too long to copy
+select_all|Seleziona tutto|Select all
+open_link|Apri link|Open link
+no_browser|Nessuna app può aprire il link|No app can open this link
+clipboard_empty|Non c’è testo da incollare|There is no text to paste
+search_hint|Cerca o scrivi utente@host|Search or type user@host
+quick_format|Scrivi utente@host oppure utente@host:porta|Type user@host or user@host:port
+connect|Collegati|Connect
+connect_to|Collegati a %1$s|Connect to %1$s
+disconnect|Disconnetti|Disconnect
+reconnect|Ricollega|Reconnect
+duplicate|Duplica|Duplicate
+copy_of|%1$s (copia)|%1$s (copy)
+open_now|Sessioni aperte|Open sessions
+hosts|Host|Hosts
+add_host|Aggiungi host|Add host
+edit_host|Modifica host|Edit host
+empty_title|Nessun host salvato|No saved hosts
+empty_text|Aggiungi un server oppure scrivi utente@host qui sopra per collegarti subito.|Add a server, or type user@host above to connect right away.
+nothing_found|Nessun host corrisponde a «%1$s».|No host matches “%1$s”.
+delete_host_title|Eliminare %1$s?|Delete %1$s?
+delete_host_text|Verranno eliminati anche la password e i tunnel salvati per questo host.|The password and tunnels saved for this host will be deleted too.
+crash_title|L’app si è chiusa per un errore|The app closed because of an error
+crash_text|I dettagli sono rimasti solo su questo telefono. Puoi copiarli per segnalare il problema.|The details are only on this phone. You can copy them to report the problem.
+f_host|Host o indirizzo IP|Host or IP address
+f_user|Utente|User
+f_port|Porta|Port
+f_name|Nome (facoltativo)|Name (optional)
+color_n|Colore %1$d|Color %1$d
+access|Accesso|Sign-in
+f_key|Chiave SSH|SSH key
+key_auto|Prova tutte le chiavi senza passphrase|Try all keys without a passphrase
+key_none|Nessuna, usa la password|None, use the password
+f_password|Password|Password
+password_saved|Salvata: scrivi per cambiarla|Saved: type to change it
+password_ask|Vuota: viene chiesta ogni volta|Empty: ask every time
+forget_password|Dimentica la password salvata|Forget the saved password
+session|Sessione|Session
+f_post|Comandi da eseguire dopo l’accesso|Commands to run after sign-in
+f_reconnect|Ricollega se cade la linea|Reconnect if the line drops
+n_reconnect|Riprova a intervalli crescenti e ripete i comandi qui sopra.|Retries at growing intervals and runs the commands above again.
+f_compression|Compressione|Compression
+n_compression|Utile solo con reti lente.|Only useful on slow networks.
+f_agent|Inoltra le chiavi al server|Forward keys to the server
+n_agent|Chi amministra il server può usarle finché sei collegato. Attivalo solo se ti fidi.|Whoever runs the server can use them while you are connected. Turn on only if you trust it.
+network|Rete|Network
+f_jump|Passa da un host ponte|Go through a jump host
+jump_none|No, collegamento diretto|No, connect directly
+tunnels|Tunnel|Tunnels
+add_tunnel|Aggiungi tunnel|Add tunnel
+t_local|Locale: una porta del telefono arriva a un servizio del server|Local: a phone port reaches a service on the server
+t_remote|Remoto: una porta del server arriva a un servizio del telefono|Remote: a server port reaches a service on the phone
+t_dynamic|Dinamico: proxy SOCKS5 sul telefono|Dynamic: SOCKS5 proxy on the phone
+t_listen_phone|Porta sul telefono|Port on the phone
+t_listen_server|Porta sul server|Port on the server
+t_dest_server|Destinazione vista dal server|Destination as seen from the server
+t_dest_phone|Destinazione vista dal telefono|Destination as seen from the phone
+t_dest_port|Porta di destinazione|Destination port
+f_only_tunnels|Apri solo i tunnel|Open tunnels only
+n_only_tunnels|Si collega senza avviare una shell.|Connects without starting a shell.
+tunnels_active|Tunnel attivi:\\n%1$s|Active tunnels:\\n%1$s
+tunnel_failed|Tunnel %1$s non aperto: %2$s|Tunnel %1$s not opened: %2$s
+e_host|Scrivi un host o un indirizzo IP|Enter a host or IP address
+e_user|Scrivi il nome utente|Enter the user name
+e_port|Scrivi una porta da 1 a 65535|Enter a port from 1 to 65535
+e_port_range|Scrivi una porta da %1$d a 65535|Enter a port from %1$d to 65535
+e_no_tunnel|Aggiungi almeno un tunnel|Add at least one tunnel
+save_failed|Salvataggio non riuscito|Could not save
+keys|Chiavi SSH|SSH keys
+generate|Genera chiave|Generate key
+import_key|Importa chiave|Import key
+no_keys_title|Nessuna chiave|No keys
+no_keys_text|Con una chiave entri senza password. Generane una, poi incolla la parte pubblica nel file ~/.ssh/authorized_keys del server.|A key lets you sign in without a password. Generate one, then paste the public part into ~/.ssh/authorized_keys on the server.
+with_passphrase|con passphrase|with passphrase
+copy_public|Copia chiave pubblica|Copy public key
+share_public|Condividi chiave pubblica|Share public key
+delete_key_title|Eliminare la chiave %1$s?|Delete key %1$s?
+delete_key_text|La parte privata esiste solo su questo telefono e non si potrà recuperare. Controlla di avere un altro modo per entrare nei server che la usano.|The private part exists only on this phone and cannot be recovered. Make sure you have another way into the servers that use it.
+key_name|Nome|Name
+key_type|Tipo|Type
+passphrase_optional|Passphrase (facoltativa)|Passphrase (optional)
+passphrase_again|Ripeti la passphrase|Repeat the passphrase
+passphrase_needed|Questa chiave è protetta: scrivi la passphrase|This key is protected: enter the passphrase
+passphrase_wrong|Passphrase errata, riprova|Wrong passphrase, try again
+e_name|Scrivi un nome|Enter a name
+e_match|Le due passphrase sono diverse|The passphrases do not match
+generating|Generazione della chiave…|Generating key…
+checking|Controllo della chiave…|Checking key…
+from_file|Da un file|From a file
+from_clipboard|Dagli appunti|From the clipboard
+no_picker|Nessuna app per scegliere i file|No app available to pick files
+too_big|Il file è troppo grande per essere una chiave|The file is too large to be a key
+import_failed|Chiave non importata|Key not imported
+import_failed_text|Serve una chiave privata in formato OpenSSH, PEM o PuTTY. Dettaglio: %1$s|A private key in OpenSSH, PEM or PuTTY format is needed. Detail: %1$s
+settings|Impostazioni|Settings
+appearance|Aspetto del terminale|Terminal appearance
+text_size|Dimensione del testo: %1$s|Text size: %1$s
+text_size_label|Dimensione del testo|Text size
+behavior|Comportamento|Behavior
+s_awake|Mantieni attive le sessioni a schermo spento|Keep sessions alive with the screen off
+n_awake|Consuma più batteria mentre sei collegato.|Uses more battery while you are connected.
+s_screen|Lascia acceso lo schermo nel terminale|Keep the screen on in the terminal
+s_bell|Vibra al segnale acustico|Vibrate on terminal bell
+s_backspace|Backspace invia Ctrl+H|Backspace sends Ctrl+H
+n_backspace|Attivalo se su un server Backspace non cancella.|Turn on if Backspace does not delete on a server.
+snippets|Comandi rapidi|Snippets
+snippets_note|Si eseguono subito dal menu del terminale.|They run right away from the terminal menu.
+add_snippet|Aggiungi comando|Add snippet
+no_snippets|Aggiungi prima un comando rapido|Add a snippet first
+known_hosts|Chiavi dei server|Server keys
+known_note|I server che hai accettato. Se una chiave cambia, BoxShell blocca il collegamento e ti avvisa.|The servers you accepted. If a key changes, BoxShell stops the connection and warns you.
+known_empty|Nessun server accettato finora.|No servers accepted yet.
+forget_key_title|Dimenticare la chiave di %1$s?|Forget the key of %1$s?
+forget_key_text|Al prossimo collegamento dovrai verificarla di nuovo.|You will have to check it again next time you connect.
+about|Informazioni|About
+about_text|BoxShell %1$s, di Marco Giannini. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app parla solo con i tuoi server.|BoxShell %1$s, by Marco Giannini. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
+st_connected|Collegato|Connected
+st_connecting|Collegamento in corso|Connecting
+st_closed|Chiusa|Closed
+st_asking|In attesa di una risposta|Waiting for your answer
+connecting_to|Collegamento a %1$s…|Connecting to %1$s…
+cancelled|Collegamento annullato|Connection cancelled
+connection_lost|Connessione caduta|Connection lost
+retry_in|%1$s. Nuovo tentativo tra %2$d s|%1$s. Trying again in %2$d s
+exit_code|Sessione terminata con codice %1$d|Session ended with code %1$d
+not_accepted|Non accettata, riprova.|Not accepted, try again.
+password_for|Password di %1$s|Password for %1$s
+passphrase_for|Passphrase della chiave %1$s|Passphrase for key %1$s
+server_asks|Il server chiede|The server asks
+key_new_title|Primo collegamento a questo server|First connection to this server
+key_new_text|Confronta l’impronta di %1$s con quella fornita da chi gestisce il server.|Compare the fingerprint of %1$s with the one given by the server’s administrator.
+key_trust|Accetta e collegati|Accept and connect
+key_changed_title|La chiave del server è cambiata|The server key has changed
+key_changed_text|%1$s non è più riconoscibile. Può essere stato reinstallato, oppure qualcuno sta intercettando il collegamento. Continua solo se sai perché è cambiata.|%1$s can no longer be recognized. It may have been reinstalled, or someone may be intercepting the connection. Continue only if you know why it changed.
+key_old|Impronta salvata|Saved fingerprint
+key_replace|Sostituisci chiave|Replace key
+err_unknown_host|Host non trovato: controlla il nome e la connessione a Internet|Host not found: check the name and your internet connection
+err_refused|Connessione rifiutata: controlla la porta e che il servizio SSH sia attivo|Connection refused: check the port and that the SSH service is running
+err_timeout|Il server non risponde|The server is not responding
+err_unreachable|Rete non raggiungibile|Network unreachable
+err_auth|Accesso negato: controlla utente, password o chiave|Access denied: check user, password or key
+err_algorithms|Il server usa solo algoritmi vecchi e non sicuri|The server only offers old, insecure algorithms
+err_generic|Collegamento non riuscito: %1$s|Could not connect: %1$s
+show_function_keys|Mostra tasti F1–F12 e simboli|Show F1–F12 and symbols
+hide_function_keys|Nascondi tasti F1–F12 e simboli|Hide F1–F12 and symbols
+show_keys|Mostra barra dei tasti|Show key bar
+hide_keys|Nascondi barra dei tasti|Hide key bar
+clear_history|Cancella cronologia|Clear scrollback
+paste_lines_title|Incollare più righe?|Paste several lines?
+paste_lines_text|Il testo ha %1$d righe: la shell le eseguirà una dopo l’altra.|The text has %1$d lines: the shell will run them one after another.
+up|Su|Up
+down|Giù|Down
+left|Sinistra|Left
+right|Destra|Right
+channel_sessions|Sessioni aperte|Open sessions
+needs_answer|%1$s aspetta una risposta|%1$s needs your answer
+close_all|Chiudi tutte|Close all
+"""
+P = {"open_sessions": (("%d sessione SSH aperta", "%d sessioni SSH aperte"), ("%d open SSH session", "%d open SSH sessions"))}
+
+here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "res")
+rows = [l.split("|") for l in S.strip().splitlines()]
+# «c("|")» e simili non passano da qui: ogni riga deve avere esattamente tre campi.
+assert all(len(r) == 3 for r in rows), [r for r in rows if len(r) != 3]
+for d, i in (("values", 2), ("values-it", 1)):
+    os.makedirs(os.path.join(here, d), exist_ok=True)
+    with open(os.path.join(here, d, "strings.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<!-- Generato da tools/gen_strings.py -->\n<resources>\n')
+        for r in rows:
+            f.write('    <string name="%s">%s</string>\n' % (r[0], escape(r[i]).replace("\\\\n", "\\n").replace("'", "\\'")))
+        for k, v in P.items():
+            one, other = v[0 if d == "values-it" else 1]
+            many = '        <item quantity="many">%s</item>\n' % other if d == "values-it" else ""
+            f.write('    <plurals name="%s">\n        <item quantity="one">%s</item>\n%s        <item quantity="other">%s</item>\n    </plurals>\n' % (k, one, many, other))
+        f.write("</resources>\n")

@@ -1,0 +1,351 @@
+package com.marcosbox.boxshell.ui
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.ScrollView
+import android.widget.TextView
+import com.marcosbox.boxshell.R
+import com.marcosbox.boxshell.data.Store
+import com.marcosbox.boxshell.session.Prompt
+import com.marcosbox.boxshell.session.Sessions
+import com.marcosbox.boxshell.session.State
+import com.marcosbox.boxshell.session.TermSession
+import com.marcosbox.boxshell.term.Key
+import com.marcosbox.boxshell.term.Keys
+import com.marcosbox.boxshell.term.Style
+
+/** Le sessioni aperte: schede in alto, terminale, barra dei tasti. */
+class TerminalActivity : Activity(), TerminalView.Callbacks {
+    private lateinit var ui: Ui
+    private lateinit var term: TerminalView
+    private lateinit var tabs: LinearLayout
+    private lateinit var tabScroll: HorizontalScrollView
+    private lateinit var status: LinearLayout
+    private lateinit var keys: LinearLayout
+    private lateinit var functionKeys: View
+    private lateinit var promptLayer: FrameLayout
+    private lateinit var ctrlKey: TextView
+    private lateinit var altKey: TextView
+    private var shownPrompt: Prompt<*>? = null
+    private val refresh = { update() }
+
+    // Colori della cornice ricavati dal tema del terminale, così le barre non stonano.
+    private var bg = 0
+    private var fg = 0
+    private var chrome = 0
+    private var soft = 0
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        ui = Ui(this)
+        val t = Store.theme
+        bg = t.color(Style.DEFAULT_COLOR, t.bg)
+        fg = t.color(Style.DEFAULT_COLOR, t.fg)
+        chrome = mix(bg, fg, 10)
+        soft = mix(bg, fg, 65)
+
+        tabs = ui.row()
+        tabScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }
+        lateinit var more: View
+        more = ui.icon(R.drawable.ic_more, R.string.menu, fg) { showMenu(more) }
+        val top = ui.row(
+            ui.icon(R.drawable.ic_back, R.string.back, fg) { finish() },
+            tabScroll.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) },
+            ui.icon(R.drawable.ic_keyboard, R.string.keyboard, fg) { term.showKeyboard() },
+            more,
+        )
+        term = TerminalView(this, this)
+        promptLayer = FrameLayout(this).apply { visibility = View.GONE; isClickable = true }
+        status = ui.row().apply { setBackgroundColor(chrome); setPadding(ui.dp(16), ui.dp(4), ui.dp(8), ui.dp(4)); visibility = View.GONE }
+        val center = FrameLayout(this).apply {
+            addView(term, FrameLayout.LayoutParams(-1, -1))
+            addView(promptLayer, FrameLayout.LayoutParams(-1, -1))
+        }
+        functionKeys = buildFunctionKeys()
+        keys = buildKeys()
+        val root = ui.column(top, center.apply { layoutParams = ui.lp(h = 0, weight = 1f) }, status, functionKeys, keys)
+        root.setBackgroundColor(chrome)
+        ui.setContent(root, chrome)
+        keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
+        askNotifications()
+    }
+
+    private fun mix(a: Int, b: Int, percent: Int): Int {
+        fun m(s: Int) = (((a shr s) and 255) * (100 - percent) + ((b shr s) and 255) * percent) / 100 shl s
+        return (0xFF shl 24) or m(16) or m(8) or m(0)
+    }
+
+    private fun askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || Store.askedNotifications) return
+        Store.askedNotifications = true
+        requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+    }
+
+    override fun onStart() { super.onStart(); Sessions.observe(refresh); update() }
+
+    override fun onStop() {
+        super.onStop()
+        Sessions.unobserve(refresh)
+        // Nessun disegno mentre la schermata non si vede; il testo continua ad arrivare nel terminale.
+        term.session = null
+    }
+
+    override fun onNewIntent(i: Intent?) { super.onNewIntent(i); update() }
+
+    // --- stato --------------------------------------------------------------------
+
+    private fun update() {
+        val s = Sessions.current ?: Sessions.all.lastOrNull()?.also { Sessions.current = it }
+        if (s == null) { finish(); return }
+        if (term.session !== s) { term.session = s; term.requestFocus() }
+        buildTabs(s)
+        buildStatus(s)
+        showPrompt(s)
+        // Appena collegati si può scrivere: la tastiera si apre una volta sola per sessione.
+        if (s.state == State.CONNECTED && s.prompt == null && s.host.shell && keyboardFor !== s) {
+            keyboardFor = s
+            term.post { if (hasWindowFocus()) term.showKeyboard() }
+        }
+    }
+
+    private var keyboardFor: TermSession? = null
+
+    private fun buildTabs(cur: TermSession) {
+        tabs.removeAllViews()
+        for (s in Sessions.all) {
+            val on = s === cur
+            val dot = View(this).apply {
+                background = ui.shape(when {
+                    s.prompt != null || s.state == State.CONNECTING || s.state == State.WAITING -> 0xFFE0A030.toInt()
+                    s.state == State.CONNECTED -> ui.live
+                    else -> 0xFFD0564A.toInt()
+                }, 5)
+                layoutParams = ui.lp(ui.dp(8), ui.dp(8), r = 8)
+            }
+            val name = ui.oneLine(ui.text(s.host.title, 15f, if (on) fg else soft, bold = on)).apply { maxWidth = ui.dp(180) }
+            val stateName = getString(when (s.state) { State.CONNECTED -> R.string.st_connected; State.CLOSED -> R.string.st_closed; else -> R.string.st_connecting })
+            val tab = ui.row(dot, name).apply {
+                setPadding(ui.dp(14), 0, ui.dp(14), 0)
+                background = ui.ripple(ui.shape(if (on) bg else 0, 10), 10)
+                layoutParams = ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ui.dp(44), r = 4)
+                contentDescription = "${s.host.title}, $stateName"
+                setOnClickListener { Sessions.current = s; update() }
+            }
+            tabs.addView(tab)
+            if (on && lastTab !== s) tabScroll.post { tabScroll.smoothScrollTo(maxOf(0, tab.left - ui.dp(48)), 0) }
+        }
+        lastTab = cur
+    }
+
+    private var lastTab: TermSession? = null
+
+    private fun buildStatus(s: TermSession) {
+        status.removeAllViews()
+        val msg = when (s.state) {
+            State.CONNECTED -> null
+            State.CONNECTING -> if (s.prompt != null) null else getString(R.string.connecting_to, s.host.address)
+            else -> s.reason
+        }
+        status.visibility = if (msg == null) View.GONE else View.VISIBLE
+        if (msg == null) return
+        status.addView(ui.text(msg, 14f, fg).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, t = 8, b = 8) })
+        fun action(label: Int, f: () -> Unit) = status.addView(ui.text(getString(label), 15f, fg, bold = true).apply {
+            gravity = Gravity.CENTER
+            minHeight = ui.dp(48)
+            setPadding(ui.dp(12), 0, ui.dp(12), 0)
+            background = ui.ripple(null, 8)
+            setOnClickListener { f() }
+        })
+        if (s.state != State.CONNECTING) action(R.string.reconnect) { s.connect() }
+        action(if (s.state == State.CONNECTING) R.string.cancel else R.string.close) { Sessions.remove(s) }
+    }
+
+    // --- domande durante la connessione ------------------------------------------------
+
+    private fun showPrompt(s: TermSession) {
+        val p = s.prompt
+        if (p === shownPrompt) return
+        shownPrompt = p
+        promptLayer.removeAllViews()
+        promptLayer.visibility = if (p == null) View.GONE else View.VISIBLE
+        if (p == null) { if (s.state == State.CONNECTED) term.requestFocus(); return }
+        promptLayer.setBackgroundColor(0x99000000.toInt())
+        val card = when (p) {
+            is Prompt.HostKey -> hostKeyCard(p)
+            is Prompt.Questions -> questionsCard(p)
+        }
+        card.background = ui.shape(ui.surface, 16)
+        card.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(16))
+        val scroll = ScrollView(this).apply { addView(card) }
+        promptLayer.addView(scroll, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)) })
+    }
+
+    private fun buttons(ok: Int, cancel: Int, danger: Boolean, onOk: () -> Unit, onCancel: () -> Unit): View = ui.row(
+        ui.button(getString(cancel)) { onCancel() }.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = 8) },
+        ui.button(getString(ok), primary = true, color = if (danger) ui.danger else ui.accent) { onOk() }
+            .apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) },
+    ).apply { layoutParams = ui.lp(t = 20) }
+
+    private fun hostKeyCard(p: Prompt.HostKey): LinearLayout {
+        val changed = p.old != null
+        val c = ui.column(
+            ui.text(getString(if (changed) R.string.key_changed_title else R.string.key_new_title), 20f, if (changed) ui.danger else ui.ink, bold = true),
+            ui.text(getString(if (changed) R.string.key_changed_text else R.string.key_new_text, p.host), 15f).apply { layoutParams = ui.lp(t = 8) },
+            ui.text(p.type, 14f, ui.muted).apply { layoutParams = ui.lp(t = 16) },
+            ui.text(p.fingerprint, 14f, mono = true).apply { setTextIsSelectable(true) },
+        )
+        if (changed) {
+            c.addView(ui.text(getString(R.string.key_old), 14f, ui.muted).apply { layoutParams = ui.lp(t = 12) })
+            c.addView(ui.text(p.old ?: "", 14f, mono = true).apply { setTextIsSelectable(true) })
+        }
+        c.addView(buttons(if (changed) R.string.key_replace else R.string.key_trust, R.string.disconnect, changed,
+            { p.answer.complete(true) }, { p.answer.complete(false) }))
+        return c
+    }
+
+    private fun questionsCard(p: Prompt.Questions): LinearLayout {
+        val c = ui.column(ui.text(p.title, 18f, bold = true))
+        if (p.note.isNotBlank()) c.addView(ui.text(p.note, 15f, ui.muted).apply { layoutParams = ui.lp(t = 6) })
+        val fields = p.prompts.mapIndexed { i, q ->
+            val type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+                if (p.echo.getOrElse(i) { false }) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD
+            ui.field(q.trim(), "", type).also { f ->
+                if (q.isBlank()) { f.view.getChildAt(0).visibility = View.GONE; f.edit.contentDescription = p.title }
+                c.addView(f.view)
+            }
+        }
+        fun submit() { p.answer.complete(fields.map { it.value }) }
+        fields.lastOrNull()?.edit?.apply {
+            imeOptions = EditorInfo.IME_ACTION_GO
+            setOnEditorActionListener { _, _, _ -> submit(); true }
+        }
+        c.addView(buttons(R.string.connect, R.string.cancel, false, { submit() }, { p.answer.complete(null) }))
+        fields.firstOrNull()?.edit?.let { e -> e.post {
+            e.requestFocus()
+            (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(e, 0)
+        } }
+        return c
+    }
+
+    // --- barra dei tasti ---------------------------------------------------------------
+
+    private fun key(label: String, desc: String, repeat: Boolean = false, f: () -> Unit): TextView = ui.text(label, 14f, fg).apply {
+        gravity = Gravity.CENTER
+        contentDescription = desc
+        background = ui.ripple(null, 6)
+        isClickable = true
+        layoutParams = ui.lp(0, ui.dp(44), 1f)
+        setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); f() }
+        if (repeat) autoRepeat(this, f)
+    }
+
+    /** Tenendo premuto il tasto l'azione si ripete, come su una tastiera vera. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun autoRepeat(v: View, f: () -> Unit) {
+        val again = object : Runnable { override fun run() { f(); v.postDelayed(this, 50) } }
+        v.setOnLongClickListener { again.run(); true }
+        v.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) v.removeCallbacks(again)
+            false
+        }
+    }
+
+    private fun buildKeys(): LinearLayout {
+        fun k(label: String, key: Key, desc: String = label, repeat: Boolean = false) = key(label, desc, repeat) { term.press(key) }
+        fun c(s: String) = key(s, s) { term.type(s) }
+        ctrlKey = key("Ctrl", "Control") { term.ctrl = if (term.ctrl == 0) 1 else if (term.ctrl == 1) 2 else 0; modifiersChanged() }
+        altKey = key("Alt", "Alt") { term.alt = if (term.alt == 0) 1 else if (term.alt == 1) 2 else 0; modifiersChanged() }
+        return ui.column(
+            ui.row(k("Esc", Key.ESC), c("/"), c("|"), k("Home", Key.HOME), k("↑", Key.UP, getString(R.string.up), true), k("End", Key.END), k("PgUp", Key.PGUP, "Page Up", true)),
+            ui.row(k("Tab", Key.TAB), ctrlKey, altKey, k("←", Key.LEFT, getString(R.string.left), true), k("↓", Key.DOWN, getString(R.string.down), true),
+                k("→", Key.RIGHT, getString(R.string.right), true), k("PgDn", Key.PGDN, "Page Down", true)),
+        ).apply { setPadding(ui.dp(4), 0, ui.dp(4), 0) }
+    }
+
+    private fun buildFunctionKeys(): View {
+        val r = ui.row()
+        val f = Key.values().filter { it.name.length in 2..3 && it.name[0] == 'F' && it.name[1].isDigit() }
+        fun add(label: String, desc: String = label, a: () -> Unit) = r.addView(key(label, desc, false, a).apply { layoutParams = ui.lp(ui.dp(48), ui.dp(44)) })
+        for (s in listOf("-", "_", "~", "\\", "*", "&", "$", "#", "{", "}", "[", "]", "<", ">")) add(s) { term.type(s) }
+        add("Ins", "Insert") { term.press(Key.INSERT) }
+        add("Del", "Delete") { term.press(Key.DELETE) }
+        for (k in f) add(k.name) { term.press(k) }
+        return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE; addView(r) }
+    }
+
+    override fun modifiersChanged() {
+        fun show(v: TextView, state: Int) {
+            v.background = ui.ripple(if (state == 0) null else ui.shape(if (state == 2) fg else mix(bg, fg, 30), 6), 6)
+            v.setTextColor(if (state == 2) bg else fg)
+            v.isSelected = state != 0
+        }
+        show(ctrlKey, term.ctrl)
+        show(altKey, term.alt)
+    }
+
+    // --- menu -----------------------------------------------------------------------------
+
+    private fun showMenu(anchor: View) {
+        val s = Sessions.current ?: return
+        val m = PopupMenu(this, anchor)
+        fun item(label: Int, f: () -> Unit) = m.menu.add(label).setOnMenuItemClickListener { f(); true }
+        item(R.string.paste) { paste() }
+        item(R.string.snippets) { pickSnippet() }
+        item(if (functionKeys.visibility == View.VISIBLE) R.string.hide_function_keys else R.string.show_function_keys) {
+            functionKeys.visibility = if (functionKeys.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        item(if (keys.visibility == View.VISIBLE) R.string.hide_keys else R.string.show_keys) {
+            Store.keyBar = keys.visibility != View.VISIBLE
+            keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
+        }
+        item(R.string.clear_history) { s.terminal.clearHistory(); term.toBottom(); term.invalidate() }
+        item(R.string.duplicate) { Sessions.open(s.host); update() }
+        item(R.string.reconnect) { s.connect() }
+        item(R.string.disconnect) { Sessions.remove(s) }
+        m.show()
+    }
+
+    private fun pickSnippet() {
+        val l = Store.snippets()
+        if (l.isEmpty()) { startActivity(Intent(this, SettingsActivity::class.java)); ui.toast(R.string.no_snippets); return }
+        AlertDialog.Builder(this).setTitle(R.string.snippets)
+            .setItems(l.map { it.lineSequence().first() }.toTypedArray()) { _, i -> Sessions.current?.write((l[i] + "\n").replace('\n', '\r').toByteArray()) }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    override fun paste() {
+        val t = ui.clipboard()
+        if (t.isNullOrEmpty()) { ui.toast(R.string.clipboard_empty); return }
+        val s = Sessions.current ?: return
+        val go = { term.toBottom(); s.write(Keys.paste(t, s.terminal.bracketedPaste)) }
+        // Senza incolla protetto ogni riga verrebbe eseguita subito dalla shell.
+        if (!s.terminal.bracketedPaste && t.trimEnd('\n', '\r').contains('\n'))
+            ui.confirm(getString(R.string.paste_lines_title), getString(R.string.paste_lines_text, t.trimEnd().lines().size), R.string.paste) { go() }
+        else go()
+    }
+
+    override fun copy(text: String) = ui.copy(text)
+
+    override fun openLink(url: String) {
+        ui.confirm(getString(R.string.open_link), url, R.string.open) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)) }
+            catch (e: android.content.ActivityNotFoundException) { ui.toast(R.string.no_browser) }
+        }
+    }
+
+    override fun fontChanged(sp: Float) { Store.fontSize = sp }
+}
