@@ -57,7 +57,10 @@ vista("ssh://prova@10.0.2.2"); trova("Password di"); scrivi("prova"); tocca("Col
 scrivi("cd /usr; clear; PS1='marco@server:~$ '"); sh("shell", "input", "keyevent", "66"); time.sleep(1)
 scrivi("ls --color=always -l; df -h /"); sh("shell", "input", "keyevent", "66"); time.sleep(3)
 sh("shell", "input", "keyevent", "4"); time.sleep(2); foto("terminale")
-sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity"); time.sleep(1)
+for _ in range(3):  # torna all'elenco degli host, qualunque schermata ci sia sotto
+    if any("Impostazioni" in t for t in testi()):
+        break
+    tocca("Indietro")
 tocca("Impostazioni"); time.sleep(2); foto("impostazioni")
 for _ in range(6):
     sh("shell", "input", "swipe", "500", "1700", "500", "500", "200"); time.sleep(1)
