@@ -26,7 +26,7 @@ Puoi eliminare host e chiavi dall'app. Disinstallandola si cancella tutto.
 
 ## Contatti
 
-Per domande apri una segnalazione su https://github.com/marcogiannini/boxshell/issues
+Per domande scrivi a info@marcosbox.com oppure apri una segnalazione su https://github.com/marcogiannini/boxshell/issues
 
 ---
 
@@ -40,4 +40,4 @@ BoxShell is an SSH and Telnet client developed by Marco Giannini. **It collects 
 - **Sent over the network:** the app connects only to the servers you choose and sends them what the connection needs, such as user name, password and typed text. SSH connections are encrypted. **Telnet connections are not**: anyone on the same network can read them.
 - **Permissions:** network, to reach your servers; notifications, foreground service and wake lock, to keep the sessions you started open while you use other apps.
 - **Deleting data:** delete hosts and keys in the app, or uninstall it to remove everything.
-- **Contact:** https://github.com/marcogiannini/boxshell/issues
+- **Contact:** info@marcosbox.com or https://github.com/marcogiannini/boxshell/issues
