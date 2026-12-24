@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.marcosbox.boxshell"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.marcosbox.boxshell"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -26,6 +26,13 @@ android {
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
             }
         }
+    }
+
+    // «play» è la versione per il Google Play Store, che non ammette link per le donazioni.
+    flavorDimensions += "negozio"
+    productFlavors {
+        create("github") { dimension = "negozio"; isDefault = true }
+        create("play") { dimension = "negozio" }
     }
 
     buildTypes {

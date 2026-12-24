@@ -28,4 +28,4 @@ BoxShell is free, open source and has no ads. If you find it useful, you can buy
 
 ## Build
 
-Build with `./gradlew assembleRelease`. MIT License.
+Build with `./gradlew assembleGithubRelease`. MIT License.

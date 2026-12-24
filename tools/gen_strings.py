@@ -157,6 +157,7 @@ support|Sostieni il progetto|Support the project
 support_note|BoxShell è gratuita e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.|BoxShell is free and has no ads. If you find it useful, you can buy me a coffee.
 support_button|Dona su Ko-fi|Donate on Ko-fi
 support_no_browser|Nessun browser disponibile: indirizzo copiato|No browser available: address copied
+privacy_policy|Informativa sulla privacy|Privacy policy
 about|Informazioni|About
 about_text|BoxShell %1$s, di Marco Giannini. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.|BoxShell %1$s, by Marco Giannini. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
 st_connected|Collegato|Connected

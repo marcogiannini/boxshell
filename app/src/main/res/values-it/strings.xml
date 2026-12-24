@@ -154,6 +154,7 @@
     <string name="support_note">BoxShell è gratuita e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.</string>
     <string name="support_button">Dona su Ko-fi</string>
     <string name="support_no_browser">Nessun browser disponibile: indirizzo copiato</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
     <string name="about">Informazioni</string>
     <string name="about_text">BoxShell %1$s, di Marco Giannini. Licenza MIT.\n\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.</string>
     <string name="st_connected">Collegato</string>

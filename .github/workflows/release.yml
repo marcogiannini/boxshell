@@ -48,19 +48,27 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+        run: ./gradlew --no-daemon :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease
 
       - name: Prepara l'APK
         run: |
           V=${{ steps.ver.outputs.version }}
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/BoxShell-$V-android.apk"
+          cp app/build/outputs/apk/github/release/app-github-release.apk "dist/BoxShell-$V-android.apk"
           cd dist && sha256sum *.apk > SHA256SUMS
 
       - uses: actions/upload-artifact@v5
         with:
           name: BoxShell-${{ steps.ver.outputs.version }}-android
           path: dist/*
+
+      # Il Play Store accetta solo il pacchetto firmato con la chiave vera, non con quella di debug.
+      - name: Pacchetto per il Play Store
+        if: steps.key.outputs.signed == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: BoxShell-${{ steps.ver.outputs.version }}-play-store
+          path: app/build/outputs/bundle/playRelease/app-play-release.aab
 
       - name: Release
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.key.outputs.signed == 'true'

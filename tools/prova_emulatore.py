@@ -109,7 +109,7 @@ def ok(s):
 
 
 def prova():
-    sh("install", "-r", "app/build/outputs/apk/release/app-release.apk", check=True)
+    sh("install", "-r", "app/build/outputs/apk/github/release/app-github-release.apk", check=True)
     sh("shell", "pm", "grant", P, "android.permission.POST_NOTIFICATIONS")
     sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity")
     trova("No saved hosts"); foto("elenco-vuoto"); c = colori()

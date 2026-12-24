@@ -35,9 +35,11 @@ Non ci sono, per ora: Mosh, shell locale e trasferimento di file.
 
 ## Compilare
 
-La build gira su GitHub Actions a ogni push su `main`. In locale: `./gradlew assembleRelease`.
+La build gira su GitHub Actions a ogni push su `main`. In locale: `./gradlew assembleGithubRelease`.
 
 I testi dell'app si modificano in `tools/gen_strings.py`, non negli `strings.xml`.
+
+La variante `play` è quella per il Google Play Store, senza link per le donazioni: `./gradlew bundlePlayRelease`. I testi della scheda sono in `play-store/`.
 
 ### Firma dell'APK
 
