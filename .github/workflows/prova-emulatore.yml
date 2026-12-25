@@ -34,7 +34,7 @@ jobs:
           printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-prova.conf
           echo 'MaxStartups 100' | sudo tee -a /etc/ssh/sshd_config.d/00-prova.conf
           sudo service ssh restart
-          sudo apt-get update -q && sudo apt-get install -yq inetutils-telnetd socat mosh iptables
+          sudo apt-get update -q && sudo apt-get install -yq inetutils-telnetd socat mosh
           pip install --break-system-packages -q pillow || true
           python3 tools/finto_gestionale.py >/dev/null 2>&1 &
           sudo socat TCP-LISTEN:2323,bind=127.0.0.1,fork,reuseaddr EXEC:/usr/sbin/telnetd >/dev/null 2>&1 &

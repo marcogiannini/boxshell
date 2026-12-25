@@ -193,14 +193,12 @@ def prova_5():
     apri("android.intent.action.MAIN"); time.sleep(8); foto("mosh")
     comando("mosh", 40); assert "mosh-server" in server("ps ax"), "mosh-server non è attivo"
     ok("collegamento all'avvio, con mosh")
-    # La rete sparisce e torna: la sessione deve restare la stessa.
+    # Il server tace e poi torna: la sessione deve restare la stessa.
     scrivi("export SEGNO=vivo"); tasto(66); time.sleep(1)
-    porta = server("ss -Hlunp | grep mosh-server | awk '{print $4}' | sed 's/.*://' | tail -1")
-    print("..  mosh sulla porta %s: %s" % (porta, server("ss -Hlunp | grep mosh")), flush=True)
-    server("iptables -A INPUT -p udp --dport %s -j DROP" % porta); time.sleep(12); print("..  " + server("iptables -vnL INPUT | tail -2"), flush=True); foto("mosh-muto")
-    trova("No reply from the server"); server("iptables -D INPUT -p udp --dport %s -j DROP" % porta); time.sleep(6)
+    server("pkill -STOP mosh-server"); time.sleep(12); foto("mosh-muto")
+    trova("No reply from the server"); scrivi("echo $SEGNO > %s-segno" % SEGNO); tasto(66)  # si scrive anche senza rete
+    server("pkill -CONT mosh-server"); time.sleep(6)
     assert not any("No reply" in t for t in testi()), "Il contatto non è tornato"
-    scrivi("echo $SEGNO > %s-segno" % SEGNO); tasto(66); time.sleep(3)
     assert server("cat %s-segno" % SEGNO) == "vivo", "La sessione Mosh non è la stessa di prima"
     ok("mosh riprende dopo la caduta della rete")
     tocca("More actions"); tocca("Disconnect"); time.sleep(3)
@@ -268,7 +266,7 @@ def prova():
             foto("errore-" + f.__name__)
             errori.append(titolo)
             print("ERRORE  [%s] %s: %s" % (titolo, type(e).__name__, e), flush=True)
-            server("iptables -F INPUT")
+            server("pkill -CONT mosh-server")
             sh("shell", "am", "force-stop", P); lista()
     if errori:
         raise SystemExit("Parti non riuscite: " + ", ".join(errori))
