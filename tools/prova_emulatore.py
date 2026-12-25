@@ -213,6 +213,8 @@ if os.environ.get("MINIATURE"):
     import io
     from PIL import Image
     for f in sorted(glob.glob("schermate/*%s*.png" % os.environ["MINIATURE"].strip("1"))):
+        if os.path.getsize(f) < 100:
+            continue  # Android non lascia fotografare la richiesta del PIN
         im = Image.open(f).convert("RGB")
         im.thumbnail((400, 640))
         b = io.BytesIO()
