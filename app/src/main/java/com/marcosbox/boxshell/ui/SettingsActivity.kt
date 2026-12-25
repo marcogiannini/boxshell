@@ -79,8 +79,8 @@ class SettingsActivity : BaseActivity() {
         body.addView(ui.section(R.string.about))
         body.addView(ui.note(getString(R.string.about_text, packageManager.getPackageInfo(packageName, 0).versionName)))
         body.addView(ui.button(getString(R.string.about_blog)) { browse(BLOG) })
-        body.addView(ui.button(getString(R.string.about_mail)) { open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$MAIL?subject=BoxShell")), MAIL) })
-        body.addView(ui.button(getString(R.string.privacy_policy)) { browse(PRIVACY) })
+        body.addView(ui.button(getString(R.string.about_mail)) { open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$MAIL?subject=BoxShell")), MAIL) }.apply { layoutParams = ui.lp(t = 8) })
+        body.addView(ui.button(getString(R.string.privacy_policy)) { browse(PRIVACY) }.apply { layoutParams = ui.lp(t = 8) })
     }
 
     private fun browse(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE), url)
