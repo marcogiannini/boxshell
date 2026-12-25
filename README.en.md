@@ -5,20 +5,25 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 
 [Italiano](README.md)
 
-- Saved hosts with names and colors, search, quick connect by typing `user@host:port`.
+- Saved hosts with names, colors and groups, search, quick connect by typing `user@host:port`. Long-press the app icon for the latest ones, or let one host open on startup.
 - Several sessions in tabs, kept alive in the background, with automatic reconnection.
-- xterm terminal with 256 colors and truecolor, 10,000 lines of scrollback, six themes, pinch zoom, text selection, links, mouse support.
+- xterm terminal with 256 colors and truecolor, 10,000 lines of searchable scrollback, full screen, six themes, pinch zoom, text selection, links, mouse support.
 - Key bar with Esc, Tab, Ctrl, Alt and arrows; F1–F12 and symbols from the menu.
-- Ed25519, ECDSA and RSA keys, generated on the phone or imported (OpenSSH, PEM, PuTTY).
-- Guided view for text-based business applications: menus, prompts and function keys become buttons and fields. Hardware keys and barcode scanners keep working.
+- Ed25519, ECDSA and RSA keys, generated on the phone or imported in OpenSSH, PEM and PuTTY (`.ppk` version 2 and 3) format, with or without a passphrase.
+- Server files over SFTP: browse, download, upload, rename and delete on the connection already open.
+- Mosh, to stay connected when the signal comes and goes or you move from Wi-Fi to mobile data.
+- Guided view for text-based business applications: menus, prompts and function keys become buttons and fields. Hardware keys and barcode scanners keep working. Optionally, a sound and a vibration tell whether each entry worked.
 - Local, remote and dynamic (SOCKS5) tunnels, jump host.
-- Snippets and commands to run after sign-in.
-
+- Named snippets, for all hosts or just one, and commands to run after sign-in.
+- Backup of hosts, passwords, keys, snippets and settings in a password-protected file.
+- Optional lock with fingerprint or PIN.
 - Telnet for routers, switches and devices without SSH: `telnet host` or `telnet host port`. It is not encrypted, and the app says so.
 
-Not included yet: Mosh, local shell, file transfer.
+Not included yet: a local shell.
 
-Passwords and private keys are encrypted with an AES key held in the Android Keystore. Server keys must be accepted on first connection, and a changed key stops the connection. No data is collected.
+Mosh is turned on in the host options. The server needs the `mosh` package and open UDP ports 60000–61000. Mosh only sends the screen, so there is no scrollback, and it cannot be combined with a jump host.
+
+Passwords and private keys are encrypted with an AES key held in the Android Keystore. Server keys must be accepted on first connection, and a changed key stops the connection. Backups are encrypted with AES-256-GCM and a key derived from the password (PBKDF2, 600,000 rounds). No data is collected.
 
 ## Support the project
 

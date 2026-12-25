@@ -16,7 +16,7 @@ Terminale SSH e Telnet veloce, con schede, tunnel e vista guidata
 BoxShell è un client SSH e Telnet leggero e veloce, senza pubblicità e senza raccolta di dati.
 
 TERMINALE
-• 256 colori e truecolor, 10.000 righe di cronologia, sei temi
+• 256 colori e truecolor, 10.000 righe di cronologia con ricerca, sei temi
 • Più sessioni in schede, che restano aperte in background
 • Riconnessione automatica se cade la linea
 • Barra con Esc, Tab, Ctrl, Alt e frecce; zoom con due dita e selezione del testo
@@ -24,14 +24,19 @@ TERMINALE
 VISTA GUIDATA
 • I menu dei gestionali a caratteri diventano pulsanti e campi
 • Tasti fisici e lettori di codici a barre continuano a funzionare
+• Suono e vibrazione dopo ogni invio, se li vuoi
 
 SSH
 • Chiavi Ed25519, ECDSA e RSA, generate sul dispositivo o importate
+• File del server via SFTP: scarica, carica, rinomina, elimina
+• Mosh, per restare collegati quando il segnale va e viene
 • Tunnel locali, remoti e SOCKS5, collegamento attraverso un host ponte
 • Avviso se la chiave di un server cambia
 
 SICUREZZA
 • Password e chiavi private cifrate con il Keystore di Android
+• Blocco con impronta o PIN
+• Backup di host e chiavi in un file protetto da password
 • Nessun account, nessun tracciamento
 • Codice aperto, licenza MIT
 
@@ -54,7 +59,7 @@ Fast SSH and Telnet terminal with tabs, tunnels and a guided view
 BoxShell is a fast, lightweight SSH and Telnet client with no ads and no data collection.
 
 TERMINAL
-• 256 colors and truecolor, 10,000 lines of scrollback, six themes
+• 256 colors and truecolor, 10,000 lines of searchable scrollback, six themes
 • Several sessions in tabs, kept open in the background
 • Automatic reconnection if the line drops
 • Key bar with Esc, Tab, Ctrl, Alt and arrows; pinch zoom and text selection
@@ -62,14 +67,19 @@ TERMINAL
 GUIDED VIEW
 • Menus of text-based business applications become buttons and fields
 • Hardware keys and barcode scanners keep working
+• Optional sound and vibration after each entry
 
 SSH
 • Ed25519, ECDSA and RSA keys, generated on the device or imported
+• Server files over SFTP: download, upload, rename, delete
+• Mosh, to stay connected when the signal comes and goes
 • Local, remote and SOCKS5 tunnels, jump host
 • Warning when a server key changes
 
 SECURITY
 • Passwords and private keys encrypted with the Android Keystore
+• Lock with fingerprint or PIN
+• Backup of hosts and keys in a password-protected file
 • No account, no tracking
 • Open source, MIT license
 

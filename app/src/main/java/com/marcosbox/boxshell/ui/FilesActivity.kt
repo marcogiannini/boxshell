@@ -104,7 +104,7 @@ class FilesActivity : BaseActivity() {
                 val dir = a.isDir || a.isLink && try { c.stat(quote(join(real, e.filename))).isDir } catch (x: SftpException) { false }
                 Entry(e.filename, dir, a.isLink, a.size, a.mTime.toLong() * 1000)
             }
-            out.sortWith(compareByDescending<Entry> { it.dir }.thenBy { it.name.lowercase() });
+            out.sortWith(compareByDescending<Entry> { it.dir }.thenBy { it.name.startsWith(".") }.thenBy { it.name.lowercase() });
             { path = real; show(out) }
         } catch (e: Exception) { { list.removeAllViews(); fail(e) } }
     }

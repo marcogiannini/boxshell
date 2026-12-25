@@ -102,13 +102,15 @@ def scegli_documento(nome):
     foto("scegli-documento"); tocca(nome); time.sleep(3)
 
 
-def prova():
-    server("rm -rf %s/file; mkdir -p %s/file/vuota; echo contenuto-di-prova > %s/file/leggimi.txt; seq 1 200000 > '%s/file/con spazio*.txt'; chown -R prova: %s/file" % ((CASA,) * 5))
+def prepara():
+    server("rm -rf %s/archivio; mkdir -p %s/archivio/vuota; echo contenuto-di-prova > %s/archivio/leggimi.txt; seq 1 200000 > '%s/archivio/con spazio*.txt'; chown -R prova: %s/archivio" % ((CASA,) * 5))
     sh("install", "-r", "app/build/outputs/apk/github/release/app-github-release.apk", check=True)
     sh("shell", "pm", "grant", P, "android.permission.POST_NOTIFICATIONS")
     apri(); trova("No saved hosts")
 
-    # --- modulo dell'host: campi interi, gruppo, password
+
+def prova_1():
+    # modulo dell'host: campi interi, gruppo, password
     tocca("Add host"); time.sleep(1); chiudi_tastiera(); foto("nuovo-host")
     altezze = {}
     for n in nodi():
@@ -125,22 +127,26 @@ def prova():
 
     tocca("Server"); tocca("Accept and connect"); time.sleep(4); comando("novita"); ok("password salvata")
 
-    # --- ricerca
+
+def prova_2():
+    # ricerca
     scrivi("clear; seq 1 400 | sed s/^/riga-/"); tasto(66); time.sleep(2)
     tocca("More actions"); tocca("Search"); scrivi("RIGA-12"); time.sleep(1.5); foto("ricerca")
     trova("11/11"); tocca("Previous match"); trova("10/11"); tocca("Close", ultimo=True); ok("ricerca nella cronologia")
     chiudi_tastiera()
 
-    # --- file
-    tocca("More actions"); tocca("Server files"); trova("file", 25); tocca("file"); trova("leggimi.txt"); foto("file")
+
+def prova_3():
+    # file
+    tocca("More actions"); tocca("Server files"); trova("archivio", 25); tocca("archivio"); trova("leggimi.txt"); foto("file")
     tocca("New folder"); scrivi("nuova"); tocca("OK", ultimo=True); trova("nuova")
-    assert server("test -d %s/file/nuova && echo si" % CASA) == "si"
+    assert server("test -d %s/archivio/nuova && echo si" % CASA) == "si"
     tocca("con spazio*.txt"); tocca("Download"); salva_documento(); trova("leggimi.txt", 40); time.sleep(2)
     scaricato = sh("shell", "ls /sdcard/Download/")
     nome = [r for r in scaricato.splitlines() if "con spazio" in r]
     assert nome, "File non scaricato: %s" % scaricato
     somma = sh("shell", "md5sum '/sdcard/Download/%s'" % nome[0]).split()[0]
-    assert somma == server("md5sum '%s/file/con spazio*.txt'" % CASA).split()[0], "Il file scaricato è diverso"
+    assert somma == server("md5sum '%s/archivio/con spazio*.txt'" % CASA).split()[0], "Il file scaricato è diverso"
     ok("scarica un file, identico")
     open("/tmp/da-caricare.txt", "w").write("salve\n" * 50000)
     sh("push", "/tmp/da-caricare.txt", "/sdcard/Download/da-caricare.txt")
@@ -150,19 +156,23 @@ def prova():
         if giro:
             tocca("Replace", ultimo=True)
         trova("da-caricare", 40); time.sleep(3)
-    assert server("cat %s/file/da-caricare.txt | md5sum" % CASA) == subprocess.run("md5sum < /tmp/da-caricare.txt", shell=True, capture_output=True, text=True).stdout.strip()
-    assert ".boxshell" not in server("ls -A %s/file" % CASA), "È rimasto un file provvisorio"
+    assert server("cat %s/archivio/da-caricare.txt | md5sum" % CASA) == subprocess.run("md5sum < /tmp/da-caricare.txt", shell=True, capture_output=True, text=True).stdout.strip()
+    assert ".boxshell" not in server("ls -A %s/archivio" % CASA), "È rimasto un file provvisorio"
     ok("carica e sostituisce un file, identico")
     tocca("leggimi.txt"); tocca("Delete"); tocca("Delete", ultimo=True); time.sleep(3)
-    assert "leggimi" not in server("ls %s/file" % CASA); ok("elimina un file"); foto("file-dopo")
+    assert "leggimi" not in server("ls %s/archivio" % CASA); ok("elimina un file"); foto("file-dopo")
     lista()
 
-    # --- comandi con nome
+
+def prova_4():
+    # comandi con nome
     tocca("Settings"); cerca("Add snippet"); tocca("Add snippet")
     campo("Name (optional)", "Spazio"); campo("Command", "df"); chiudi_tastiera(); foto("comando"); tocca("Save", ultimo=True)
     cerca("Spazio"); foto("comandi"); ok("comando con nome"); lista()
 
-    # --- mosh
+
+def prova_5():
+    # mosh
     a, b, c, d = limiti(trova("Server")); sh("shell", "input", "swipe", str(a + 5), str(b + 5), str(a + 5), str(b + 5), "900"); time.sleep(1)
     tocca("Duplicate"); trova("Copy of Server")
     a, b, c, d = limiti(trova("Copy of Server")); sh("shell", "input", "swipe", str(a + 5), str(b + 5), str(a + 5), str(b + 5), "900"); time.sleep(1)
@@ -185,11 +195,15 @@ def prova():
     assert "mosh-server" not in server("ps ax | grep -v grep | grep -v defunct"), "mosh-server è rimasto attivo"
     ok("mosh chiude anche il server")
 
-    # --- scorciatoie
+
+def prova_6():
+    # scorciatoie
     s = sh("shell", "dumpsys", "shortcut")
     assert "OPEN_HOST" in s and "Mosh" in s, "Scorciatoie assenti"; ok("scorciatoie dell'icona")
 
-    # --- suoni del magazzino
+
+def prova_7():
+    # suoni del magazzino
     lista(); tocca("Settings"); cerca("Sounds in guided view"); tocca("Sounds in guided view"); lista()
     sh("logcat", "-c"); vista("telnet://10.0.2.2:2424"); trova("Cambio operatore"); tocca("Inventario"); trova("Giacenza"); time.sleep(3)
     prima = sh("shell", "dumpsys", "vibrator" if API < 31 else "vibrator_manager")
@@ -198,7 +212,9 @@ def prova():
     assert dopo != prima, "Nessuna vibrazione dopo l'errore"; ok("suono e vibrazione dopo un errore"); foto("errore-suono")
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
 
-    # --- backup: crea, cancella tutto, ripristina
+
+def prova_8():
+    # backup: crea, cancella tutto, ripristina
     lista(); tocca("Settings"); cerca("Create backup"); foto("backup"); tocca("Create backup")
     campo("Backup password", "pass-lunga-1"); campo("Repeat the password", "pass-lunga-1"); chiudi_tastiera(); foto("backup-password")
     tocca("Continue", ultimo=True); salva_documento(); trova("Backup created", 40); tocca("OK", ultimo=True)
@@ -213,7 +229,9 @@ def prova():
     lista(); tocca("Server"); time.sleep(6); comando("ripristino", 30); ok("backup ripristinato, password compresa")
     tocca("More actions"); tocca("Disconnect")
 
-    # --- blocco
+
+def prova_9():
+    # blocco
     sh("shell", "locksettings", "set-pin", "1234"); time.sleep(1); lista(); tocca("Settings")
     cerca("Lock with fingerprint"); tocca("Lock with fingerprint"); time.sleep(1); foto("blocco")
     sh("shell", "am", "force-stop", P); apri(); time.sleep(3); foto("bloccata")
@@ -226,5 +244,34 @@ def prova():
     trova("Server"); ok("blocco con PIN")
     sh("shell", "locksettings", "clear", "--old", "1234")
 
+
+def prova():
+    """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
+    prepara()
+    errori = []
+    for titolo, f in PARTI:
+        try:
+            f()
+        except (SystemExit, AssertionError, IndexError, ValueError) as e:
+            foto("errore-" + f.__name__)
+            errori.append(titolo)
+            print("ERRORE  [%s] %s: %s" % (titolo, type(e).__name__, e), flush=True)
+            server("iptables -F INPUT")
+            sh("shell", "am", "force-stop", P); lista()
+    if errori:
+        raise SystemExit("Parti non riuscite: " + ", ".join(errori))
+
+
+PARTI = [
+    ("modulo dell'host: campi interi, gruppo, password", prova_1),
+    ("ricerca", prova_2),
+    ("file", prova_3),
+    ("comandi con nome", prova_4),
+    ("mosh", prova_5),
+    ("scorciatoie", prova_6),
+    ("suoni del magazzino", prova_7),
+    ("backup: crea, cancella tutto, ripristina", prova_8),
+    ("blocco", prova_9),
+]
 
 exec(src[fine_prova:])
