@@ -95,7 +95,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
             addView(guided, FrameLayout.LayoutParams(-1, -1))
             layoutParams = ui.lp(h = 0, weight = 1f)
         }
-        val root = ui.column(top, work)
+        searchBar = buildSearch()
+        val root = ui.column(top, searchBar, work)
         root.setBackgroundColor(chrome)
         ui.setContent(root, chrome)
         root.addOnLayoutChangeListener { v, _, t, _, bottom, _, _, _, _ ->
@@ -105,6 +106,117 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
         askNotifications()
     }
+
+    private fun immersive() {
+        if (!Store.fullscreen) return
+        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    }
+
+    // --- ricerca ---------------------------------------------------------------------
+
+    private lateinit var searchBar: LinearLayout
+    private lateinit var searchField: android.widget.EditText
+    private lateinit var searchCount: TextView
+    private var hits: List<com.marcosbox.boxshell.term.Terminal.Hit> = emptyList()
+    private var hit = -1
+
+    private fun buildSearch(): LinearLayout {
+        searchField = android.widget.EditText(this).apply {
+            hint = getString(R.string.search_text)
+            setTextColor(fg); setHintTextColor(soft)
+            textSize = 16f
+            background = null
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            minHeight = ui.dp(48)
+            layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, l = 12)
+            setOnEditorActionListener { _, _, _ -> step(-1); true }
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                // Si parte dal risultato più recente, quello più in basso.
+                override fun afterTextChanged(s: android.text.Editable?) { find(); hit = hits.size - 1; showHit() }
+            })
+        }
+        searchCount = ui.text("", 14f, soft).apply { setPadding(ui.dp(8), 0, ui.dp(4), 0) }
+        fun arrow(s: String, desc: Int, f: () -> Unit) = key(s, getString(desc), false, f).apply { layoutParams = ui.lp(ui.dp(48), ui.dp(48)) }
+        return ui.row(searchField, searchCount, arrow("↑", R.string.search_up) { step(-1) }, arrow("↓", R.string.search_down) { step(1) },
+            ui.icon(R.drawable.ic_close, R.string.close, fg) { closeSearch() }).apply { visibility = View.GONE; setBackgroundColor(mix(bg, fg, 16)) }
+    }
+
+    private fun find() { hits = Sessions.current?.terminal?.search(searchField.text.toString()) ?: emptyList() }
+
+    private fun showHit() {
+        val q = searchField.text.isNotEmpty()
+        searchCount.text = if (!q) "" else if (hits.isEmpty()) getString(R.string.search_none) else "${hit + 1}/${hits.size}"
+        term.showHits(hits, hit)
+    }
+
+    private fun step(d: Int) {
+        // Nel frattempo può essere arrivato altro testo: si cerca di nuovo e si resta dove si era.
+        val old = hits.getOrNull(hit)
+        find()
+        if (hits.isEmpty()) { hit = -1; showHit(); return }
+        val at = if (old == null) -1 else hits.indexOfFirst { it.line1 == old.line1 && it.col1 == old.col1 }
+        hit = if (at < 0) hits.size - 1 else (at + d + hits.size) % hits.size
+        showHit()
+    }
+
+    override fun search() {
+        searchBar.visibility = View.VISIBLE
+        updateGuided()
+        searchField.requestFocus()
+        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(searchField, 0)
+    }
+
+    private fun closeSearch() {
+        searchBar.visibility = View.GONE
+        searchField.setText("")
+        hits = emptyList(); hit = -1
+        term.showHits(hits, hit)
+        term.toBottom()
+        term.hideKeyboard()
+        term.requestFocus()
+        updateGuided()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (searchBar.visibility == View.VISIBLE) closeSearch() else @Suppress("DEPRECATION") super.onBackPressed() }
+
+    // --- suoni dopo l'invio ----------------------------------------------------------------
+
+    private val feedback by lazy { Feedback(this) }
+    private var watch: Feedback.Watch? = null
+    private var watched: TermSession? = null
+    private var lastChange = 0L
+    private val checkResult = Runnable { checkResult() }
+
+    override fun entering() {
+        val s = Sessions.current ?: return
+        if (!Store.sounds || !s.host.guided || s.state != State.CONNECTED) return
+        lastChange = android.os.SystemClock.uptimeMillis()
+        watch = Feedback.Watch(s.terminal.screenText(), lastChange)
+        watched = s
+        term.removeCallbacks(checkResult)
+        term.postDelayed(checkResult, 100)
+    }
+
+    override fun bellRang() { if (watch != null && Sessions.current === watched) outcome(false) }
+
+    private fun outcome(ok: Boolean) { watch = null; feedback.play(ok) }
+
+    private fun checkResult() {
+        val w = watch ?: return
+        val s = watched
+        if (s == null || Sessions.current !== s) { watch = null; return }
+        val t = android.os.SystemClock.uptimeMillis()
+        val r = w.result(s.terminal.screenText(), t - lastChange, t)
+        if (r == null) term.postDelayed(checkResult, 100) else outcome(r)
+    }
+
+    override fun onDestroy() { super.onDestroy(); feedback.release() }
 
     private var compact = false
 
@@ -142,6 +254,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
         // La tastiera lasciata aperta dalla schermata precedente si può chiudere solo ora.
+        if (has) immersive()
         if (has && (wasMenu || shownPrompt is Prompt.HostKey)) term.postDelayed({ if (wasMenu || shownPrompt is Prompt.HostKey) term.hideKeyboard() }, 250)
     }
 
@@ -152,6 +265,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private fun update() {
         val s = Sessions.current ?: Sessions.all.lastOrNull()?.also { Sessions.current = it }
         if (s == null) { finish(); return }
+        if (term.session !== s && searchBar.visibility == View.VISIBLE) closeSearch()
         if (term.session !== s) { term.session = s; term.requestFocus() }
         buildTabs(s)
         buildStatus(s)
@@ -206,13 +320,14 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private fun buildStatus(s: TermSession) {
         status.removeAllViews()
         val msg = when (s.state) {
-            State.CONNECTED -> null
+            State.CONNECTED -> if (s.silent) getString(R.string.mosh_silent) else null
             State.CONNECTING -> if (s.prompt != null) null else getString(R.string.connecting_to, s.host.address)
             else -> s.reason
         }
         status.visibility = if (msg == null) View.GONE else View.VISIBLE
         if (msg == null) return
         status.addView(ui.text(msg, 14f, fg).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, t = 8, b = 8) })
+        if (s.state == State.CONNECTED) return
         fun action(label: Int, f: () -> Unit) = status.addView(ui.text(getString(label), 15f, fg, bold = true).apply {
             gravity = Gravity.CENTER
             minHeight = ui.dp(48)
@@ -230,6 +345,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     /** I gestionali disegnano lo schermo a pezzi: si aspetta che si fermi prima di interpretarlo. */
     override fun screenDrawn() {
+        lastChange = android.os.SystemClock.uptimeMillis()
         val v = guided
         v.removeCallbacks(guidedUpdate)
         v.postDelayed(guidedUpdate, 90)
@@ -237,7 +353,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     private fun updateGuided() {
         val s = Sessions.current
-        val screen = if (s != null && s.host.guided && s.state == State.CONNECTED && s.prompt == null) s.terminal.guided() else null
+        val screen = if (s != null && s.host.guided && s.state == State.CONNECTED && s.prompt == null && searchBar.visibility != View.VISIBLE) s.terminal.guided() else null
         // In un menu si sceglie con i pulsanti o con i tasti fisici: la tastiera coprirebbe le voci.
         val menu = screen != null && screen.options.isNotEmpty()
         if (menu && !wasMenu) term.hideKeyboard()
@@ -415,7 +531,12 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         val m = PopupMenu(this, anchor)
         fun item(label: Int, f: () -> Unit) = m.menu.add(label).setOnMenuItemClickListener { f(); true }
         item(R.string.paste) { paste() }
+        item(R.string.search) { search() }
         item(R.string.snippets) { pickSnippet() }
+        if (!s.host.telnet && s.state == State.CONNECTED) item(R.string.files) { startActivity(Intent(this, FilesActivity::class.java)) }
+        item(R.string.disconnect) { Sessions.remove(s) }
+        item(R.string.reconnect) { s.connect() }
+        item(R.string.duplicate) { Sessions.open(s.host); update() }
         item(if (functionKeys.visibility == View.VISIBLE) R.string.hide_function_keys else R.string.show_function_keys) {
             functionKeys.visibility = if (functionKeys.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -424,17 +545,14 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
             keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
         }
         item(R.string.clear_history) { s.terminal.clearHistory(); term.toBottom(); term.invalidate() }
-        item(R.string.duplicate) { Sessions.open(s.host); update() }
-        item(R.string.reconnect) { s.connect() }
-        item(R.string.disconnect) { Sessions.remove(s) }
         m.show()
     }
 
     private fun pickSnippet() {
-        val l = Store.snippets()
+        val l = Store.snippets().filter { it.hostId.isEmpty() || it.hostId == Sessions.current?.host?.id }
         if (l.isEmpty()) { startActivity(Intent(this, SettingsActivity::class.java)); ui.toast(R.string.no_snippets); return }
         AlertDialog.Builder(this).setTitle(R.string.snippets)
-            .setItems(l.map { it.lineSequence().first() }.toTypedArray()) { _, i -> Sessions.current?.write((l[i] + "\n").replace('\n', '\r').toByteArray()) }
+            .setItems(l.map { it.title }.toTypedArray()) { _, i -> Sessions.current?.write((l[i].text + "\n").replace('\n', '\r').toByteArray()) }
             .setNegativeButton(R.string.cancel, null).show()
     }
 

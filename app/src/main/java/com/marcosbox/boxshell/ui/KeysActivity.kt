@@ -138,9 +138,14 @@ class KeysActivity : BaseActivity() {
                 while (true) { val n = s.read(buf); if (n < 0) break; o.write(buf, 0, n); if (o.size() > 256 * 1024) throw java.io.IOException(getString(R.string.too_big)) }
                 o.toByteArray()
             }
-            import(b, uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: getString(R.string.key_imported_name))
+            import(b, freeName(fileName(uri) ?: getString(R.string.key_imported_name)))
         } catch (e: Exception) { fail(e) }
     }
+
+    private fun fileName(uri: Uri): String? = try {
+        contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            ?.removeSuffix(".ppk")?.removeSuffix(".pem")?.takeIf { it.isNotBlank() }
+    } catch (e: RuntimeException) { null }
 
     private fun import(data: ByteArray, name: String, pass: String? = null) {
         work(R.string.checking, onError = { e ->

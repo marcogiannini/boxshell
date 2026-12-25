@@ -56,20 +56,35 @@ class MainActivity : BaseActivity() {
         body.isFocusableInTouchMode = true
         body.requestFocus()
         showCrash()
-        if (b == null) handle(intent)
+        if (b == null) {
+            handle(intent)
+            // Avvio normale dall'icona, senza sessioni già aperte: parte l'host scelto.
+            if (intent.action == Intent.ACTION_MAIN && Sessions.all.isEmpty()) toOpen = toOpen ?: Store.host(Store.autoStart)
+        }
+    }
+
+    /** Host da aprire appena l'app è sbloccata. */
+    private var toOpen: Host? = null
+
+    override fun onUnlocked() {
+        val h = toOpen ?: return
+        toOpen = null
+        val s = Sessions.all.firstOrNull { it.host.id == h.id && it.state != State.CLOSED }
+        if (s != null) { Sessions.current = s; showTerminal() } else connect(h)
     }
 
     override fun onNewIntent(i: Intent?) { super.onNewIntent(i); handle(i) }
 
     /** Collegamenti ssh:// e telnet:// aperti da altre app: riempiono il campo, senza collegarsi da soli. */
     private fun handle(i: Intent?) {
+        if (i?.action == Shortcuts.OPEN) { toOpen = Store.host(i.getStringExtra("id")); return }
         if (i?.action == Intent.ACTION_VIEW && (i.data?.scheme == "ssh" || i.data?.scheme == "telnet")) {
             search.setText((if (i.data?.scheme == "telnet") "telnet://" else "") + Uri.decode(i.data?.encodedAuthority ?: ""))
             search.setSelection(search.length())
         }
     }
 
-    override fun onStart() { super.onStart(); Sessions.observe(refresh); build() }
+    override fun onStart() { super.onStart(); Sessions.observe(refresh); build(); Shortcuts.update(this) }
     override fun onStop() { super.onStop(); Sessions.unobserve(refresh) }
 
     private fun showCrash() {
@@ -82,7 +97,7 @@ class MainActivity : BaseActivity() {
             .setPositiveButton(R.string.copy) { _, _ -> ui.copy(t) }.setNegativeButton(R.string.close, null).show()
     }
 
-    private fun matches(h: Host, q: String) = q.isEmpty() || h.title.contains(q, true) || h.address.contains(q, true)
+    private fun matches(h: Host, q: String) = q.isEmpty() || h.title.contains(q, true) || h.address.contains(q, true) || h.group.contains(q, true)
 
     private fun build() {
         list.removeAllViews()
@@ -122,9 +137,25 @@ class MainActivity : BaseActivity() {
             ).apply { layoutParams = ui.lp(l = 4, t = 40, r = 4) })
             return
         }
-        list.addView(ui.section(R.string.hosts))
-        if (shown.isEmpty()) list.addView(ui.note(getString(R.string.nothing_found, q)))
-        for (h in shown) list.addView(hostRow(h))
+        if (shown.isEmpty()) { list.addView(ui.section(R.string.hosts)); list.addView(ui.note(getString(R.string.nothing_found, q))); return }
+        val free = shown.filter { it.group.isBlank() }
+        if (free.isNotEmpty()) list.addView(ui.section(R.string.hosts))
+        for (h in free) list.addView(hostRow(h))
+        val closed = Store.closedGroups
+        for ((g, hs) in shown.filter { it.group.isNotBlank() }.groupBy { it.group }.toSortedMap(String.CASE_INSENSITIVE_ORDER)) {
+            // Mentre si cerca i gruppi si mostrano sempre aperti.
+            val hide = q.isEmpty() && g in closed
+            list.addView(ui.text((if (hide) "▸  " else "▾  ") + g + "  (${hs.size})", 14f, ui.accent, bold = true).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = ui.dp(48)
+                background = ui.ripple(null, 8)
+                layoutParams = ui.lp(t = 12)
+                setPadding(ui.dp(4), 0, ui.dp(4), 0)
+                contentDescription = getString(if (hide) R.string.group_closed else R.string.group_open, g, hs.size)
+                setOnClickListener { Store.closedGroups = if (hide) closed - g else closed + g; build() }
+            })
+            if (!hide) for (h in hs) list.addView(hostRow(h))
+        }
     }
 
     private fun hostRow(h: Host): View {

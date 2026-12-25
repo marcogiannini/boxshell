@@ -29,7 +29,12 @@ class Host(
     var guided: Boolean = telnet,
     /** Invio dopo la scelta di una voce: [ENTER_AUTO], [ENTER_ALWAYS] o [ENTER_NEVER]. */
     var menuEnter: String = ENTER_AUTO,
+    /** Gruppo in cui compare nell'elenco, vuoto se nessuno. */
+    var group: String = "",
+    /** Usa Mosh dopo l'accesso SSH. */
+    var mosh: Boolean = false,
 ) {
+    val usesMosh: Boolean get() = mosh && !telnet && shell
     val address: String get() = Address.format(user, host, port, telnet)
     val title: String get() = name.ifBlank { address }
 
@@ -37,6 +42,7 @@ class Host(
         .put("color", color).put("keyId", keyId).put("password", password).put("jumpId", jumpId).put("postLogin", postLogin)
         .put("compression", compression).put("agentForwarding", agentForwarding).put("shell", shell).put("reconnect", reconnect)
         .put("lastUsed", lastUsed).put("telnet", telnet).put("guided", guided).put("menuEnter", menuEnter)
+        .put("group", group).put("mosh", mosh)
         .put("forwards", JSONArray().also { a ->
             for (f in forwards) a.put(JSONObject().put("type", f.type.name).put("listen", f.listenPort).put("host", f.destHost).put("port", f.destPort))
         })
@@ -60,8 +66,20 @@ class Host(
                 },
                 o.optLong("lastUsed"), o.optBoolean("telnet"),
                 o.optBoolean("guided", o.optBoolean("telnet")), o.optString("menuEnter", ENTER_AUTO),
+                o.optString("group"), o.optBoolean("mosh"),
             )
         }
+    }
+}
+
+/** Comando pronto da eseguire. Con [hostId] vuoto compare in tutti i terminali. */
+data class Snippet(val name: String, val text: String, val hostId: String = "") {
+    val title: String get() = name.ifBlank { text.lineSequence().first() }
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("text", text).put("host", hostId)
+
+    companion object {
+        /** Fino alla 0.1.2 un comando era una semplice stringa. */
+        fun fromJson(o: Any): Snippet = if (o is JSONObject) Snippet(o.optString("name"), o.getString("text"), o.optString("host")) else Snippet("", o.toString())
     }
 }
 

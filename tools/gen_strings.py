@@ -166,6 +166,84 @@ about_text|BoxShell %1$s, creata da Marco Giannini di Marco’s Box. Licenza MIT
 about_blog|Visita il blog: marcosbox.com|Visit the blog: marcosbox.com
 about_mail|Scrivi a info@marcosbox.com|Write to info@marcosbox.com
 about_no_app|Nessuna app disponibile: indirizzo copiato|No app available: address copied
+f_group|Gruppo (facoltativo)|Group (optional)
+group_open|Gruppo %1$s, %2$d host, aperto|Group %1$s, %2$d hosts, expanded
+group_closed|Gruppo %1$s, %2$d host, chiuso|Group %1$s, %2$d hosts, collapsed
+f_mosh|Usa Mosh|Use Mosh
+n_mosh|Resta collegato quando cambi rete o il segnale va e viene. Sul server deve esserci mosh e servono le porte UDP 60000–61000 aperte.|Stays connected when you change network or the signal comes and goes. The server needs mosh installed and UDP ports 60000–61000 open.
+f_auto|Collegati all’avvio|Connect on startup
+n_auto|Aprendo BoxShell si parte subito da questo host.|BoxShell opens straight to this host.
+err_jump_mosh|Mosh non può passare attraverso un host ponte|Mosh cannot go through a jump host
+err_mosh|Mosh non è partito. Controlla che sul server sia installato. Risposta: %1$s|Mosh did not start. Check that it is installed on the server. Reply: %1$s
+mosh_silent|Il server non risponde: riprendo appena torna la rete|No reply from the server: it will resume when the network is back
+search|Cerca|Search
+search_text|Cerca nel terminale|Search the terminal
+search_none|Nessuno|None
+search_up|Risultato precedente|Previous match
+search_down|Risultato successivo|Next match
+snippet_name|Nome (facoltativo)|Name (optional)
+snippet_text|Comando|Command
+snippet_where|Dove compare|Where it appears
+snippet_all|In tutti gli host|On all hosts
+snippet_only|Solo su %1$s|Only on %1$s
+e_snippet|Scrivi il comando|Enter the command
+s_fullscreen|Terminale a schermo intero|Full screen terminal
+s_sounds|Suoni nella vista guidata|Sounds in guided view
+n_sounds|Dopo ogni invio un suono e una vibrazione dicono se è andata bene o se c’è un errore.|After each entry, a sound and a vibration tell whether it worked or there was an error.
+security|Sicurezza|Security
+s_lock|Blocca con impronta o PIN|Lock with fingerprint or PIN
+n_lock|Si richiude dopo 30 secondi fuori dall’app. Le sessioni aperte restano attive.|Locks after 30 seconds outside the app. Open sessions stay active.
+lock_unavailable|Imposta prima un blocco schermo sul telefono|Set a screen lock on the phone first
+s_hide|Nascondi lo schermo nelle app recenti|Hide the screen in recent apps
+n_hide_old|Su questa versione di Android impedisce anche di fare schermate.|On this version of Android it also blocks screenshots.
+locked|BoxShell è bloccata|BoxShell is locked
+unlock|Sblocca|Unlock
+unlock_why|Conferma che sei tu|Confirm it’s you
+backup|Backup|Backup
+backup_note|Un solo file con host, password, chiavi, comandi e impostazioni, protetto da una password.|A single file with hosts, passwords, keys, commands and settings, protected by a password.
+backup_create|Crea backup|Create backup
+backup_restore|Ripristina backup|Restore backup
+backup_password|Password del backup|Backup password
+backup_again|Ripeti la password|Repeat the password
+backup_wrong|Password errata, riprova|Wrong password, try again
+backup_warning|Scegli una password lunga e non perderla: senza, il file non si può aprire in nessun modo.|Choose a long password and do not lose it: without it, the file cannot be opened in any way.
+backup_merge|Gli host e le chiavi del backup si aggiungono a quelli già presenti.|Hosts and keys from the backup are added to the ones already here.
+backup_done|Backup creato|Backup created
+backup_done_text|Conservalo fuori dal telefono, per esempio sul computer. Contiene le chiavi dei tuoi server: chi ha file e password può entrare.|Keep it outside the phone, for example on your computer. It holds the keys to your servers: anyone with the file and the password can get in.
+backup_restored|Backup ripristinato|Backup restored
+backup_restored_text|Host: %1$d\\nChiavi: %2$d|Hosts: %1$d\\nKeys: %2$d
+backup_failed|Backup non riuscito|Backup failed
+backup_not|Questo file non è un backup di BoxShell|This file is not a BoxShell backup
+backup_retry|Ripeti il backup|Try the backup again
+e_backup_short|Almeno 8 caratteri|At least 8 characters
+e_backup_match|Le due password sono diverse|The passwords do not match
+continue_|Continua|Continue
+please_wait|Un momento…|One moment…
+files|File del server|Server files
+upload|Carica|Upload
+download|Scarica|Download
+new_folder|Nuova cartella|New folder
+parent_folder|Cartella superiore|Parent folder
+empty_folder|Cartella vuota|Empty folder
+too_many_files|Mostro i primi %1$d di %2$d.|Showing the first %1$d of %2$d.
+rename|Rinomina|Rename
+copy_path|Copia percorso|Copy path
+bad_name|Nome non valido|Invalid name
+delete_file_title|Eliminare %1$s?|Delete %1$s?
+delete_file_text|Il file sparisce dal server e non si può recuperare.|The file is removed from the server and cannot be recovered.
+delete_folder_text|Si può eliminare solo se è vuota.|It can only be deleted if it is empty.
+downloading|Scarico %1$s|Downloading %1$s
+downloaded|Scaricato|Downloaded
+uploading|Carico %1$s|Uploading %1$s
+uploading_n|Carico %1$d file|Uploading %1$d files
+uploaded|Caricato|Uploaded
+overwrite_title|Esistono già. Sostituirli?|They already exist. Replace them?
+overwrite|Sostituisci|Replace
+retry|Riprova|Try again
+sftp_failed|Operazione non riuscita|Operation failed
+sftp_denied|Il server non te lo permette: servono altri permessi.|The server does not allow it: other permissions are needed.
+sftp_missing|Il file o la cartella non esiste più.|The file or folder no longer exists.
+sftp_closed|Il collegamento SSH è caduto: torna al terminale e ricollegati.|The SSH connection was lost: go back to the terminal and reconnect.
 st_connected|Collegato|Connected
 st_connecting|Collegamento in corso|Connecting
 st_closed|Chiusa|Closed

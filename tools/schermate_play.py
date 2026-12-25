@@ -91,8 +91,8 @@ tocca("Annulla"); ok("nome della chiave dal modello: " + modello)
 tocca("Importa chiave"); foto("importa"); tocca("Da un file"); time.sleep(4); foto("selettore")
 if not any("prova-putty" in t for t in testi()):
     sh("shell", "input", "tap", "75", "190"); time.sleep(2); foto("cartelle"); tocca("Download", ultimo=True); time.sleep(2)
-tocca("prova-putty"); time.sleep(2); trova("protetta", 30); foto("passphrase")
-scrivi("segreta"); tocca("Importa chiave", ultimo=True); trova("ssh-ed25519", 30); foto("chiave-importata")
+# La parte pubblica si legge senza passphrase: la passphrase serve solo al momento di collegarsi.
+tocca("prova-putty"); time.sleep(2); trova("con passphrase", 30); trova("prova-putty"); foto("chiave-importata")
 ok("chiave PuTTY v3 con passphrase importata")
 
 from PIL import Image

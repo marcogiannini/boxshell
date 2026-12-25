@@ -30,6 +30,9 @@ object ScreenReader {
     private val PAIR = Regex("""^([\p{L}][\p{L}\p{N} ./°']{0,24}?)\s*:\s*(\S.*)$""")
     private val RULE = Regex("""^[\s\-=_*+#─═│║]+$""")
 
+    /** Parole con cui i gestionali segnalano un problema. */
+    val ERROR = Regex("(?i)\\b(errore|error|errat[oaie]|non valid[oaie]|non trovat[oaie]|inesistente|sconosciut[oaie]|rifiutat[oaie]|non ammess[oaie]|attenzione|invalid|not found|denied)\\b")
+
     fun read(screen: List<String>, cursorX: Int, cursorY: Int): GuidedScreen? {
         // Richiesta: la parte della riga del cursore che lo precede.
         var prompt = ""

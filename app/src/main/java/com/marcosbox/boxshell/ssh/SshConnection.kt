@@ -1,6 +1,8 @@
 package com.marcosbox.boxshell.ssh
 
 import com.jcraft.jsch.ChannelDirectTCPIP
+import com.jcraft.jsch.ChannelExec
+import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.ChannelShell
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchException
@@ -67,6 +69,8 @@ class SshConnection(
         /** Chiamato dal thread di rete: se rallenta, rallenta anche il server (controllo di flusso SSH). */
         fun data(b: ByteArray, off: Int, len: Int)
         fun info(message: String) {}
+        /** Solo Mosh: false se il server non risponde da un po', true quando torna. */
+        fun contact(ok: Boolean) {}
         fun forwardFailed(f: Forward, reason: String) {}
         /** [exitCode] è null se la connessione è caduta, [CLOSED_BY_SERVER] se il server l'ha chiusa senza un codice. */
         fun closed(exitCode: Int?)
@@ -118,6 +122,35 @@ class SshConnection(
         }
     }
 
+    /** Indirizzo del server a cui è collegata la sessione: Mosh deve parlare proprio con quello. */
+    @Volatile var remoteAddress: java.net.InetAddress? = null; private set
+
+    /** Esegue un comando e ne restituisce l'uscita, fino alla riga che soddisfa [until]. */
+    fun exec(command: String, cols: Int, rows: Int, until: (String) -> Boolean): String {
+        val s = session ?: throw IllegalStateException()
+        val ch = s.openChannel("exec") as ChannelExec
+        ch.setCommand(command)
+        ch.setPtyType(config.termType, cols, rows, 0, 0)
+        ch.setPty(true)
+        val input = ch.inputStream
+        val timer = java.util.Timer(true)
+        try {
+            ch.connect(20_000)
+            // Un server che non risponde non deve lasciare la scheda in attesa per sempre.
+            timer.schedule(object : java.util.TimerTask() { override fun run() = ch.disconnect() }, 20_000)
+            val o = StringBuilder()
+            val r = input.bufferedReader()
+            while (o.length < 64_000) { val l = r.readLine() ?: break; o.append(l).append('\n'); if (until(l)) break }
+            return o.toString()
+        } finally { timer.cancel(); ch.disconnect() }
+    }
+
+    /** Canale per i file sulla stessa connessione. Va chiuso da chi lo chiede. */
+    fun sftp(): ChannelSftp {
+        val s = session?.takeIf { it.isConnected } ?: throw java.io.IOException("closed")
+        return (s.openChannel("sftp") as ChannelSftp).also { it.connect(20_000) }
+    }
+
     private fun open(t: Target, proxy: Proxy?): Session {
         val jsch = JSch()
         val checker = HostKeyChecker(store, prompter)
@@ -140,7 +173,16 @@ class SshConnection(
         }
         val ui = Auth(t)
         s.userInfo = ui
-        if (proxy != null) s.setProxy(proxy)
+        if (proxy != null) s.setProxy(proxy) else if (config.jump == null) s.setSocketFactory(object : SocketFactory {
+            override fun createSocket(host: String, port: Int): Socket {
+                val k = Socket()
+                k.connect(java.net.InetSocketAddress(host, port), 20_000)
+                remoteAddress = k.inetAddress
+                return k
+            }
+            override fun getInputStream(k: Socket): InputStream = k.getInputStream()
+            override fun getOutputStream(k: Socket): OutputStream = k.getOutputStream()
+        })
         s.setDaemonThread(true)
         s.serverAliveInterval = config.keepAliveSeconds * 1000
         s.serverAliveCountMax = 3
@@ -244,7 +286,12 @@ class SshConnection(
 
         override fun promptPassphrase(message: String?): Boolean {
             val name = message?.substringAfter("Passphrase for ", "") ?: ""
-            phrase = prompter.passphrase(name, !phraseAsked.add(name))
+            val k = t.keys.firstOrNull { it.name == name }
+            // La passphrase si controlla qui: si richiede subito se è sbagliata, senza consumare tentativi sul server.
+            do {
+                phrase = prompter.passphrase(name, !phraseAsked.add(name))
+                val p = phrase
+            } while (p != null && k != null && !SshKeys.check(k.privateKey, p))
             // Senza passphrase si salta la chiave e si prosegue con la password.
             return phrase != null
         }

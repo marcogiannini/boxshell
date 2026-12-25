@@ -17,7 +17,7 @@ object Store : KnownHostsStore {
     private val hostList = ArrayList<Host>()
     private val keyList = ArrayList<UserKey>()
     private val known = ArrayList<KnownKey>()
-    private val snippetList = ArrayList<String>()
+    private val snippetList = ArrayList<Snippet>()
 
     @Synchronized
     fun init(ctx: Context) {
@@ -41,7 +41,7 @@ object Store : KnownHostsStore {
         objects("keys").mapTo(keyList) { UserKey.fromJson(it) }
         objects("known").mapTo(known) { KnownKey(it.getString("host"), it.getString("type"), it.getString("key")) }
         val s = o.optJSONArray("snippets") ?: JSONArray()
-        for (i in 0 until s.length()) snippetList.add(s.getString(i))
+        for (i in 0 until s.length()) snippetList.add(Snippet.fromJson(s.get(i)))
     }
 
     private fun save() {
@@ -49,7 +49,7 @@ object Store : KnownHostsStore {
             .put("hosts", JSONArray().also { a -> hostList.forEach { a.put(it.toJson()) } })
             .put("keys", JSONArray().also { a -> keyList.forEach { a.put(it.toJson()) } })
             .put("known", JSONArray().also { a -> known.forEach { a.put(JSONObject().put("host", it.host).put("type", it.type).put("key", it.key)) } })
-            .put("snippets", JSONArray().also { a -> snippetList.forEach { a.put(it) } })
+            .put("snippets", JSONArray().also { a -> snippetList.forEach { a.put(it.toJson()) } })
         val out = file.startWrite()
         try {
             out.write(o.toString().toByteArray())
@@ -70,6 +70,8 @@ object Store : KnownHostsStore {
     @Synchronized fun removeHost(id: String) {
         hostList.removeAll { it.id == id }
         hostList.forEach { if (it.jumpId == id) it.jumpId = "" }
+        snippetList.removeAll { it.hostId == id }
+        if (autoStart == id) autoStart = ""
         save()
     }
 
@@ -91,8 +93,56 @@ object Store : KnownHostsStore {
         save()
     }
 
-    @Synchronized fun snippets(): List<String> = snippetList.toList()
-    @Synchronized fun setSnippets(l: List<String>) { snippetList.clear(); snippetList.addAll(l); save() }
+    @Synchronized fun snippets(): List<Snippet> = snippetList.toList()
+    @Synchronized fun setSnippets(l: List<Snippet>) { snippetList.clear(); snippetList.addAll(l); save() }
+
+    fun groups(): List<String> = hosts().map { it.group }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }
+
+    // --- backup ---
+
+    private val PREFS = listOf("tema", "tema-app", "testo", "schermo", "attivo", "campanello", "tasti", "backspace", "intero", "suoni", "avvio")
+
+    /** Tutto l'archivio con password e chiavi in chiaro: va solo dentro un file cifrato. */
+    @Synchronized
+    fun export(): JSONObject {
+        fun open(s: String): String = if (s.isEmpty()) "" else Secrets.decrypt(s)?.let { java.util.Base64.getEncoder().encodeToString(it) } ?: ""
+        return JSONObject().put("version", 1)
+            .put("hosts", JSONArray().also { a -> hostList.forEach { a.put(it.toJson().put("password", open(it.password))) } })
+            .put("keys", JSONArray().also { a -> keyList.forEach { k -> open(k.secret).takeIf { it.isNotEmpty() }?.let { a.put(k.toJson().put("secret", it)) } } })
+            .put("known", JSONArray().also { a -> known.forEach { a.put(JSONObject().put("host", it.host).put("type", it.type).put("key", it.key)) } })
+            .put("snippets", JSONArray().also { a -> snippetList.forEach { a.put(it.toJson()) } })
+            .put("settings", JSONObject().also { o -> for ((k, v) in prefs.all) if (k in PREFS) o.put(k, v) })
+    }
+
+    class Restored(val hosts: Int, val keys: Int)
+
+    /** Aggiunge il contenuto di un backup. Host e chiavi già presenti vengono sostituiti, gli altri non si toccano. */
+    @Synchronized
+    fun restore(o: JSONObject): Restored {
+        fun objects(name: String): List<JSONObject> { val a = o.optJSONArray(name) ?: JSONArray(); return (0 until a.length()).map { a.getJSONObject(it) } }
+        fun seal(s: String): String = if (s.isEmpty()) "" else Secrets.encrypt(java.util.Base64.getDecoder().decode(s))
+        // Prima si legge tutto: se il file è danneggiato l'archivio resta com'era.
+        val hosts = objects("hosts").map { Host.fromJson(it).apply { password = seal(password) } }
+        val keys = objects("keys").map { UserKey.fromJson(it.put("secret", seal(it.getString("secret")))) }
+        val seen = objects("known").map { KnownKey(it.getString("host"), it.getString("type"), it.getString("key")) }
+        val a = o.optJSONArray("snippets") ?: JSONArray()
+        val commands = (0 until a.length()).map { Snippet.fromJson(a.get(it)) }
+        hostList.removeAll { h -> hosts.any { it.id == h.id } }; hostList.addAll(hosts)
+        keyList.removeAll { k -> keys.any { it.id == k.id } }; keyList.addAll(keys)
+        // Una chiave del server accettata su questo telefono è più recente di quella nel backup.
+        for (k in seen) if (known.none { it.host.equals(k.host, true) }) known.add(k)
+        for (s in commands) if (s !in snippetList) snippetList.add(s)
+        save()
+        val set = o.optJSONObject("settings") ?: JSONObject()
+        val e = prefs.edit()
+        for (k in set.keys()) if (k in PREFS) when (val v = set.get(k)) {
+            is Boolean -> e.putBoolean(k, v)
+            is Number -> e.putFloat(k, v.toFloat())
+            is String -> e.putString(k, v)
+        }
+        e.apply()
+        return Restored(hosts.size, keys.size)
+    }
 
     // --- impostazioni ---
     var theme: Theme
@@ -124,6 +174,30 @@ object Store : KnownHostsStore {
     var backspaceDel: Boolean
         get() = prefs.getBoolean("backspace", true)
         set(v) = prefs.edit().putBoolean("backspace", v).apply()
+    /** Chiede impronta o PIN quando si torna nell'app. */
+    var lock: Boolean
+        get() = prefs.getBoolean("blocco", false)
+        set(v) = prefs.edit().putBoolean("blocco", v).apply()
+    /** Schermo nascosto nelle app recenti. */
+    var hideScreen: Boolean
+        get() = prefs.getBoolean("nascondi", false)
+        set(v) = prefs.edit().putBoolean("nascondi", v).apply()
+    /** Terminale senza le barre di sistema. */
+    var fullscreen: Boolean
+        get() = prefs.getBoolean("intero", false)
+        set(v) = prefs.edit().putBoolean("intero", v).apply()
+    /** Suono e vibrazione dopo l'invio nella vista guidata. */
+    var sounds: Boolean
+        get() = prefs.getBoolean("suoni", false)
+        set(v) = prefs.edit().putBoolean("suoni", v).apply()
+    /** Host da aprire all'avvio, vuoto se nessuno. */
+    var autoStart: String
+        get() = prefs.getString("avvio", null) ?: ""
+        set(v) = prefs.edit().putString("avvio", v).apply()
+    /** Gruppi richiusi nell'elenco. */
+    var closedGroups: Set<String>
+        get() = prefs.getStringSet("gruppi-chiusi", null)?.toSet() ?: emptySet()
+        set(v) = prefs.edit().putStringSet("gruppi-chiusi", v).apply()
     var askedNotifications: Boolean
         get() = prefs.getBoolean("notifiche", false)
         set(v) = prefs.edit().putBoolean("notifiche", v).apply()

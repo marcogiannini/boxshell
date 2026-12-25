@@ -23,11 +23,17 @@ object SshKeys {
         return out.toByteArray()
     }
 
+    /** Con le chiavi PuTTY una passphrase errata produce dati senza senso, e JSch può inciampare invece di dire di no. */
+    private fun unlocks(kp: KeyPair, passphrase: String): Boolean = try { kp.decrypt(passphrase) } catch (e: RuntimeException) { false }
+
+    /** true se la passphrase apre la chiave. */
+    fun check(privateKey: ByteArray, passphrase: String): Boolean = unlocks(KeyPair.load(JSch(), privateKey, null), passphrase)
+
     /** Legge una chiave privata. Lancia un'eccezione se non è valida o se la passphrase non va bene. */
     fun inspect(privateKey: ByteArray, comment: String, passphrase: String? = null): Info {
         val kp = KeyPair.load(JSch(), privateKey, null)
         val encrypted = kp.isEncrypted
-        if (encrypted && passphrase != null && !kp.decrypt(passphrase)) throw IllegalArgumentException("passphrase")
+        if (encrypted && passphrase != null && !unlocks(kp, passphrase)) throw IllegalArgumentException("passphrase")
         val blob = kp.publicKeyBlob ?: throw IllegalArgumentException(if (encrypted) "passphrase" else "key")
         val type = keyType(blob)
         val b64 = java.util.Base64.getEncoder().encodeToString(blob)

@@ -33,6 +33,8 @@ class HostActivity : BaseActivity() {
         val user = ui.field(getString(R.string.f_user), h.user, plain or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, "root")
         val port = ui.field(getString(R.string.f_port), h.port.toString(), InputType.TYPE_CLASS_NUMBER)
         val name = ui.field(getString(R.string.f_name), h.name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val group = ui.field(getString(R.string.f_group), h.group, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        var auto = old != null && Store.autoStart == h.id
         val hasPw = h.password.isNotEmpty()
         val pw = ui.field(getString(R.string.f_password), "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
             getString(if (hasPw) R.string.password_saved else R.string.password_ask))
@@ -48,18 +50,20 @@ class HostActivity : BaseActivity() {
             if (hv.isEmpty() || hv.any { it.isWhitespace() }) { host.error(getString(R.string.e_host)); return }
             if (!h.telnet && user.value.isBlank()) { user.error(getString(R.string.e_user)); return }
             if (p == null || p !in 1..65535) { port.error(getString(R.string.e_port)); return }
-            h.host = hv; h.user = if (h.telnet) "" else user.value.trim(); h.port = p; h.name = name.value.trim(); h.postLogin = post.value.trim()
+            h.host = hv; h.user = if (h.telnet) "" else user.value.trim(); h.port = p; h.name = name.value.trim(); h.group = group.value.trim(); h.postLogin = post.value.trim()
             if (h.telnet) {
                 // Un host Telnet non conserva impostazioni che varrebbero solo per SSH.
-                h.shell = true; h.password = ""; h.jumpId = ""; h.agentForwarding = false; h.compression = false
+                h.shell = true; h.password = ""; h.jumpId = ""; h.agentForwarding = false; h.compression = false; h.mosh = false
                 pw.edit.setText(""); forwards.clear()
             }
             h.forwards = forwards.toList()
+            if (h.usesMosh && h.jumpId.isNotEmpty()) { ui.toast(R.string.err_jump_mosh); return }
             if (!h.shell && forwards.isEmpty()) { ui.toast(R.string.e_no_tunnel); return }
             try {
                 if (pw.value.isNotEmpty()) h.password = Secrets.encrypt(pw.value.toByteArray()) else if (forget) h.password = ""
                 h.lastUsed = maxOf(h.lastUsed, Store.host(h.id)?.lastUsed ?: 0)
                 Store.putHost(h)
+                if (auto) Store.autoStart = h.id else if (Store.autoStart == h.id) Store.autoStart = ""
             } catch (e: Exception) {
                 AlertDialog.Builder(this).setTitle(R.string.save_failed).setMessage(e.message).setPositiveButton(R.string.close, null).show()
                 return
@@ -69,8 +73,9 @@ class HostActivity : BaseActivity() {
 
         val save = ui.button(getString(R.string.save), primary = true) { submit() }.apply { layoutParams = ui.lp(l = 16, t = 8, r = 16, b = 12) }
         val body = ui.page(ui.header(getString(if (old == null) R.string.add_host else R.string.edit_host)), save)
-        user.view.layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, t = 12, r = 12)
-        port.view.layoutParams = ui.lp(ui.dp(96), ViewGroup.LayoutParams.WRAP_CONTENT, t = 12)
+        // Il margine sopra sta sulla riga: sui singoli campi, centrati in verticale, ne taglierebbe il bordo in basso.
+        user.view.layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = 12)
+        port.view.layoutParams = ui.lp(ui.dp(96))
         val guidedRow = ui.toggle(R.string.f_guided, R.string.n_guided, h.guided) { h.guided = it } as LinearLayout
         val guidedSwitch = guidedRow.getChildAt(1) as android.widget.Switch
         val warning = ui.note(getString(R.string.telnet_warning))
@@ -88,8 +93,15 @@ class HostActivity : BaseActivity() {
         })
         body.addView(warning)
         body.addView(host.view)
-        body.addView(ui.row(user.view, port.view))
+        body.addView(ui.row(user.view, port.view).apply { layoutParams = ui.lp(t = 12) })
         body.addView(name.view)
+        body.addView(group.view)
+        val groups = Store.groups()
+        if (groups.isNotEmpty()) body.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(ui.row(*groups.map { g -> ui.button(g, color = ui.ink) { group.edit.setText(g) }.apply { layoutParams = ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, r = 8) } }.toTypedArray()))
+            layoutParams = ui.lp(t = 8)
+        })
         body.addView(colors())
 
         val access = ui.column(ui.section(R.string.access))
@@ -106,6 +118,9 @@ class HostActivity : BaseActivity() {
         body.addView(ui.section(R.string.session))
         body.addView(post.view)
         body.addView(ui.toggle(R.string.f_reconnect, R.string.n_reconnect, h.reconnect) { h.reconnect = it }.apply { layoutParams = ui.lp(t = 8) })
+        val moshRow = ui.toggle(R.string.f_mosh, R.string.n_mosh, h.mosh) { h.mosh = it }
+        body.addView(moshRow)
+        body.addView(ui.toggle(R.string.f_auto, R.string.n_auto, auto) { auto = it })
         body.addView(guidedRow)
         body.addView(ui.choice(R.string.f_menu_enter, listOf(Host.ENTER_AUTO to getString(R.string.enter_auto), Host.ENTER_ALWAYS to getString(R.string.enter_always),
             Host.ENTER_NEVER to getString(R.string.enter_never)), h.menuEnter) { h.menuEnter = it })
@@ -121,7 +136,7 @@ class HostActivity : BaseActivity() {
         advanced.addView(forwardBox)
         advanced.addView(ui.button(getString(R.string.add_tunnel)) { addTunnel() })
         advanced.addView(ui.toggle(R.string.f_only_tunnels, R.string.n_only_tunnels, !h.shell) { h.shell = !it }.apply { layoutParams = ui.lp(t = 8) })
-        sshOnly.addAll(listOf(user.view, access, advanced))
+        sshOnly.addAll(listOf(user.view, access, advanced, moshRow))
         showProtocol()
         showForwards()
         if (old == null) host.edit.requestFocus()
