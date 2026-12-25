@@ -63,11 +63,20 @@ def apri(azione=None, *extra):
 
 
 def lista():
-    sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity"); time.sleep(1)
-    for _ in range(4):
-        if any("Search or type" in t for t in testi()):
+    """Torna all'elenco degli host, da qualunque schermata."""
+    for _ in range(5):
+        sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top"); time.sleep(2)
+        if any("Search or type" in t or "No saved hosts" in t for t in testi()):
             return
         tasto(4)
+
+
+def menu_host(nome):
+    """Apre il menu ⋮ della scheda di un host."""
+    y = limiti([n for n in nodi() if n.get("text") == nome][-1])[1]
+    altri = [n for n in nodi() if n.get("content-desc") == "More actions"]
+    a, b, c, d = limiti(min(altri, key=lambda n: abs(limiti(n)[1] - y)))
+    sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(1.5)
 
 
 def vista(url, prima=False):
@@ -99,7 +108,11 @@ def scegli_documento(nome):
     time.sleep(4)
     if not any(nome in t for t in testi()):
         cartella_download()
-    foto("scegli-documento"); tocca(nome); time.sleep(3)
+    foto("scegli-documento")
+    # Solo il nome del file: accanto c'è un pulsante che ne apre l'anteprima.
+    trova(nome)
+    a, b, c, d = limiti([n for n in nodi() if (n.get("text") or "").startswith(nome)][0])
+    sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(4)
 
 
 def prepara():
@@ -173,10 +186,8 @@ def prova_4():
 
 def prova_5():
     # mosh
-    a, b, c, d = limiti(trova("Server")); sh("shell", "input", "swipe", str(a + 5), str(b + 5), str(a + 5), str(b + 5), "900"); time.sleep(1)
-    tocca("Duplicate"); trova("Copy of Server")
-    a, b, c, d = limiti(trova("Copy of Server")); sh("shell", "input", "swipe", str(a + 5), str(b + 5), str(a + 5), str(b + 5), "900"); time.sleep(1)
-    tocca("Edit"); time.sleep(1); chiudi_tastiera(); campo("Name", "Mosh", pulisci=True); chiudi_tastiera()
+    menu_host("Server"); tocca("Duplicate"); trova("Server (copy)")
+    menu_host("Server (copy)"); tocca("Edit"); time.sleep(1); chiudi_tastiera(); campo("Name", "Mosh", pulisci=True); chiudi_tastiera()
     cerca("Use Mosh"); tocca("Use Mosh"); cerca("Connect on startup"); tocca("Connect on startup"); foto("mosh-opzioni"); tocca("Save", ultimo=True)
     trova("Mosh"); sh("shell", "am", "force-stop", P); time.sleep(2)
     apri("android.intent.action.MAIN"); time.sleep(8); foto("mosh")
