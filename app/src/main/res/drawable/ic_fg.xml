@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Scatola con il terminale, della stessa famiglia di BoxSentry -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#FFFF8A1F" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M33,42L33,75L75,75L75,42M33,42L26,33M75,42L82,33" />
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M43,47L52,56L43,65M57,65L66,65" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86">
+        <path android:fillColor="#FFFF8A1F" android:pathData="M35,42h38a6,6 0 0 1 6,6v26a6,6 0 0 1 -6,6h-38a6,6 0 0 1 -6,-6v-26a6,6 0 0 1 6,-6z" />
+        <path android:fillColor="#FFC2410C" android:pathData="M30,28h48a5,5 0 0 1 5,5v6a5,5 0 0 1 -5,5h-48a5,5 0 0 1 -5,-5v-6a5,5 0 0 1 5,-5z" />
+        <path android:fillColor="#FFFFD2A3" android:pathData="M48.5,28h11v16h-11z" />
+        <path android:fillColor="#FF0D1017" android:pathData="M39.5,49.5h29a4,4 0 0 1 4,4v16.5a4,4 0 0 1 -4,4h-29a4,4 0 0 1 -4,-4v-16.5a4,4 0 0 1 4,-4z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M42.5,54.9L49.3,61.7L42.5,68.5" />
+        <path android:strokeColor="#FFFF8A1F" android:strokeWidth="4.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M52.36,68.5h6.8" />
+    </group>
 </vector>
