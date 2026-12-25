@@ -156,10 +156,12 @@ forget_key_text|Al prossimo collegamento dovrai verificarla di nuovo.|You will h
 support|Sostieni il progetto|Support the project
 support_note|BoxShell è gratuita e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.|BoxShell is free and has no ads. If you find it useful, you can buy me a coffee.
 support_button|Dona su Ko-fi|Donate on Ko-fi
-support_no_browser|Nessun browser disponibile: indirizzo copiato|No browser available: address copied
 privacy_policy|Informativa sulla privacy|Privacy policy
 about|Informazioni|About
-about_text|BoxShell %1$s, di Marco Giannini. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.|BoxShell %1$s, by Marco Giannini. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
+about_text|BoxShell %1$s, creata da Marco Giannini di Marco’s Box. Licenza MIT.\\n\\nConnessioni SSH con JSch (mwiede) e Bouncy Castle. Nessun dato raccolto: l’app si collega solo ai tuoi server.|BoxShell %1$s, created by Marco Giannini of Marco’s Box. MIT License.\\n\\nSSH connections by JSch (mwiede) and Bouncy Castle. No data collected: the app only talks to your servers.
+about_blog|Visita il blog: marcosbox.com|Visit the blog: marcosbox.com
+about_mail|Scrivi a info@marcosbox.com|Write to info@marcosbox.com
+about_no_app|Nessuna app disponibile: indirizzo copiato|No app available: address copied
 st_connected|Collegato|Connected
 st_connecting|Collegamento in corso|Connecting
 st_closed|Chiusa|Closed

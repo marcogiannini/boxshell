@@ -78,12 +78,17 @@ class SettingsActivity : BaseActivity() {
 
         body.addView(ui.section(R.string.about))
         body.addView(ui.note(getString(R.string.about_text, packageManager.getPackageInfo(packageName, 0).versionName)))
+        body.addView(ui.button(getString(R.string.about_blog)) { browse(BLOG) })
+        body.addView(ui.button(getString(R.string.about_mail)) { open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$MAIL?subject=BoxShell")), MAIL) })
         body.addView(ui.button(getString(R.string.privacy_policy)) { browse(PRIVACY) })
     }
 
-    private fun browse(url: String) {
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)) }
-        catch (e: ActivityNotFoundException) { ui.copy(url); ui.toast(R.string.support_no_browser) }
+    private fun browse(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE), url)
+
+    /** Apre un link o l'app di posta; se non c'è un'app adatta, copia l'indirizzo. */
+    private fun open(intent: Intent, address: String) {
+        try { startActivity(intent) }
+        catch (e: ActivityNotFoundException) { ui.copy(address); ui.toast(R.string.about_no_app) }
     }
 
     private fun buildThemes() {
@@ -137,6 +142,8 @@ class SettingsActivity : BaseActivity() {
 
     private companion object {
         const val KOFI = "https://ko-fi.com/marcosbox"
+        const val BLOG = "https://www.marcosbox.com"
+        const val MAIL = "info@marcosbox.com"
         const val PRIVACY = "https://github.com/marcogiannini/boxshell/blob/main/PRIVACY.md"
     }
 }

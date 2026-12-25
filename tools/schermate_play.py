@@ -67,6 +67,18 @@ for _ in range(6):
 trova("Informativa sulla privacy")
 assert not any("Ko-fi" in t for t in testi()), "Il link per le donazioni è ancora nella versione Play"
 ok("versione Play senza donazioni, con informativa")
+trova("creata da Marco Giannini"); foto("informazioni")
+for etichetta, atteso in (("Visita il blog", "www.marcosbox.com"), ("Scrivi a info@", "mailto:info@marcosbox.com")):
+    sh("logcat", "-c"); tocca(etichetta); time.sleep(3)
+    righe = [r for r in sh("logcat", "-d").splitlines() if "START u0" in r]
+    # Android può nascondere l'indirizzo di posta nel registro: basta lo schema mailto.
+    assert any(atteso in r or (atteso.startswith("mailto") and "SENDTO" in r) for r in righe), "%s: %s" % (etichetta, righe)
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+    if not any("Scrivi a info@" in t for t in testi()):
+        sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity"); time.sleep(1); tocca("Impostazioni"); time.sleep(1)
+        for _ in range(6):
+            sh("shell", "input", "swipe", "500", "1700", "500", "500", "200"); time.sleep(1)
+ok("blog ed email nelle informazioni")
 
 from PIL import Image
 for f in sorted(glob.glob("schermate/*.png")):
