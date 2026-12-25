@@ -1,0 +1,2 @@
+Chiavi create con puttygen solo per i test: non danno accesso a nessun server.
+La passphrase di quelle cifrate è «segreta».

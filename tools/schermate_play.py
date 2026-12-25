@@ -80,6 +80,21 @@ for etichetta, atteso in (("Visita il blog", "www.marcosbox.com"), ("Scrivi a in
             sh("shell", "input", "swipe", "500", "1700", "500", "500", "200"); time.sleep(1)
 ok("blog ed email nelle informazioni")
 
+# Chiavi: nome dal modello del telefono e importazione di una chiave PuTTY con passphrase.
+sh("push", "app/src/test/resources/chiavi/putty3-ed25519-cifrata.ppk", "/sdcard/Download/prova-putty.ppk")
+sh("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/prova-putty.ppk")
+sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity"); time.sleep(2)
+tocca("Chiavi SSH"); trova("PuTTY (.ppk)"); tocca("Genera chiave"); time.sleep(1); foto("genera-chiave")
+modello = sh("shell", "getprop", "ro.product.model").strip()
+assert any(modello in t for t in testi()), "Il nome proposto non contiene %s: %s" % (modello, testi())
+tocca("Annulla"); ok("nome della chiave dal modello: " + modello)
+tocca("Importa chiave"); foto("importa"); tocca("Da un file"); time.sleep(4); foto("selettore")
+if not any("prova-putty" in t for t in testi()):
+    sh("shell", "input", "tap", "75", "190"); time.sleep(2); foto("cartelle"); tocca("Download", ultimo=True); time.sleep(2)
+tocca("prova-putty"); time.sleep(2); trova("protetta", 30); foto("passphrase")
+scrivi("segreta"); tocca("Importa chiave", ultimo=True); trova("ssh-ed25519", 30); foto("chiave-importata")
+ok("chiave PuTTY v3 con passphrase importata")
+
 from PIL import Image
 for f in sorted(glob.glob("schermate/*.png")):
     b = io.BytesIO(); Image.open(f).convert("RGB").save(b, "JPEG", quality=82)

@@ -3,6 +3,7 @@ package com.marcosbox.boxshell.ui
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.ViewGroup
@@ -36,6 +37,7 @@ class KeysActivity : BaseActivity() {
             ui.text(getString(R.string.no_keys_title), 20f, bold = true),
             ui.text(getString(R.string.no_keys_text), 16f, ui.muted).apply { layoutParams = ui.lp(t = 8) },
         ).apply { layoutParams = ui.lp(l = 4, t = 24, r = 4) })
+        list.addView(ui.note(getString(R.string.import_formats)).apply { layoutParams = ui.lp(l = 4, t = 12, r = 4, b = 4) })
         for (k in keys) list.addView(ui.card(
             ui.text(k.name, 17f, bold = true),
             ui.text(k.type + if (k.hasPassphrase) " · " + getString(R.string.with_passphrase) else "", 14f, ui.muted),
@@ -54,12 +56,29 @@ class KeysActivity : BaseActivity() {
 
     private fun secretField(label: Int) = ui.field(getString(label), "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
 
+    /** Marca e modello: Android non dà alle app il nome di rete del telefono. */
+    private fun deviceName(): String {
+        val model = Build.MODEL.orEmpty().trim()
+        val brand = Build.MANUFACTURER.orEmpty().trim().replaceFirstChar { it.uppercase() }
+        return when {
+            model.isEmpty() -> getString(R.string.key_default_name)
+            model.startsWith(brand, true) -> model
+            else -> "$brand $model"
+        }
+    }
+
+    /** Aggiunge un numero se c'è già una chiave con lo stesso nome. */
+    private fun freeName(base: String): String {
+        val used = Store.keys().map { it.name.lowercase() }
+        return if (base.lowercase() !in used) base else generateSequence(2) { it + 1 }.map { "$base $it" }.first { it.lowercase() !in used }
+    }
+
     private fun generate() {
         var type = SshKeys.Type.ED25519
-        val name = ui.field(getString(R.string.key_name), "telefono-" + (Store.keys().size + 1), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        val name = ui.field(getString(R.string.key_name), freeName(deviceName()), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
         val pass = secretField(R.string.passphrase_optional)
         val again = secretField(R.string.passphrase_again)
-        val box = ui.column(name.view, ui.choice(R.string.key_type, SshKeys.Type.values().map { it.name to it.label }, type.name) { type = SshKeys.Type.valueOf(it) }, pass.view, again.view)
+        val box = ui.column(name.view, ui.choice(R.string.key_type, SshKeys.Type.values().map { it.name to it.label }, type.name) { type = SshKeys.Type.valueOf(it) }, pass.view, again.view, ui.note(getString(R.string.key_format_note)).apply { layoutParams = ui.lp(l = 4, t = 14) })
             .apply { setPadding(ui.dp(24), 0, ui.dp(24), 0) }
         val d = AlertDialog.Builder(this).setTitle(R.string.generate).setView(android.widget.ScrollView(this).apply { addView(box) })
             .setPositiveButton(R.string.generate, null).setNegativeButton(R.string.cancel, null).create()
@@ -105,7 +124,7 @@ class KeysActivity : BaseActivity() {
             } catch (e: android.content.ActivityNotFoundException) { ui.toast(R.string.no_picker) }
             else {
                 val t = ui.clipboard()
-                if (t.isNullOrBlank()) ui.toast(R.string.clipboard_empty) else import(t.trim().plus("\n").toByteArray(), "importata")
+                if (t.isNullOrBlank()) ui.toast(R.string.clipboard_empty) else import(t.trim().plus("\n").toByteArray(), freeName(getString(R.string.key_imported_name)))
             }
         }.show()
     }
@@ -119,7 +138,7 @@ class KeysActivity : BaseActivity() {
                 while (true) { val n = s.read(buf); if (n < 0) break; o.write(buf, 0, n); if (o.size() > 256 * 1024) throw java.io.IOException(getString(R.string.too_big)) }
                 o.toByteArray()
             }
-            import(b, uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "importata")
+            import(b, uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: getString(R.string.key_imported_name))
         } catch (e: Exception) { fail(e) }
     }
 

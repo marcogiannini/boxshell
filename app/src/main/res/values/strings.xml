@@ -114,6 +114,10 @@
     <string name="share_public">Share public key</string>
     <string name="delete_key_title">Delete key %1$s?</string>
     <string name="delete_key_text">The private part exists only on this phone and cannot be recovered. Make sure you have another way into the servers that use it.</string>
+    <string name="key_default_name">phone</string>
+    <string name="key_imported_name">imported</string>
+    <string name="key_format_note">The public key uses the OpenSSH format, as on Linux, macOS and Windows. The private key stays encrypted on the phone.</string>
+    <string name="import_formats">You can import OpenSSH, PEM and PuTTY (.ppk) private keys.</string>
     <string name="key_name">Name</string>
     <string name="key_type">Type</string>
     <string name="passphrase_optional">Passphrase (optional)</string>

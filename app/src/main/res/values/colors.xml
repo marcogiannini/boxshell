@@ -3,6 +3,7 @@
 <resources>
     <color name="bg">#F6F7F9</color>
     <color name="surface">#FFFFFF</color>
+    <color name="dialog">#FFFFFF</color>
     <color name="ink">#16181C</color>
     <color name="muted">#5A606A</color>
     <color name="accent">#C2410C</color>

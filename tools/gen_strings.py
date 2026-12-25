@@ -117,6 +117,10 @@ copy_public|Copia chiave pubblica|Copy public key
 share_public|Condividi chiave pubblica|Share public key
 delete_key_title|Eliminare la chiave %1$s?|Delete key %1$s?
 delete_key_text|La parte privata esiste solo su questo telefono e non si potrà recuperare. Controlla di avere un altro modo per entrare nei server che la usano.|The private part exists only on this phone and cannot be recovered. Make sure you have another way into the servers that use it.
+key_default_name|telefono|phone
+key_imported_name|importata|imported
+key_format_note|La chiave pubblica è nel formato OpenSSH, quello di Linux, macOS e Windows. Quella privata resta cifrata sul telefono.|The public key uses the OpenSSH format, as on Linux, macOS and Windows. The private key stays encrypted on the phone.
+import_formats|Puoi importare chiavi private OpenSSH, PEM e PuTTY (.ppk).|You can import OpenSSH, PEM and PuTTY (.ppk) private keys.
 key_name|Nome|Name
 key_type|Tipo|Type
 passphrase_optional|Passphrase (facoltativa)|Passphrase (optional)
