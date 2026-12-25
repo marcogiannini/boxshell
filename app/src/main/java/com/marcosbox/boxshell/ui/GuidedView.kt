@@ -144,7 +144,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
     private fun details(lines: List<GuidedScreen.Line>): View {
         val card = ui.card()
         for (l in lines) {
-            val bad = ERROR.containsMatchIn(l.label.ifEmpty { l.text })
+            val bad = ScreenReader.ERROR.containsMatchIn(l.label.ifEmpty { l.text })
             if (l.label.isEmpty() || bad) {
                 val text = if (l.label.isEmpty()) l.text else l.label + ": " + l.text
                 // Il testo libero può essere una tabella: larghezza fissa e stessa misura del terminale.
@@ -158,7 +158,6 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
     }
 
     private companion object {
-        val ERROR = Regex("(?i)\\b(errore|error|errato|errata|non valid[oa]|non trovat[oa]|inesistente|attenzione|invalid)\\b")
         val ICONS = listOf(
             "accett|ricev|entrat|arriv|receiv" to R.drawable.ic_m_inbox,
             "sped|consegn|ship|vettor|uscit" to R.drawable.ic_m_truck,

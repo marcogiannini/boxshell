@@ -6,10 +6,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- Le password sono cifrate con una chiave che non lascia il telefono: un backup non sarebbe leggibile altrove. -->
+    <!-- Le password sono cifrate con una chiave che non lascia il telefono: un backup di sistema non sarebbe leggibile altrove. Per spostare i dati c'è il backup dell'app. -->
     <application
         android:name="com.marcosbox.boxshell.App"
         android:allowBackup="false"
@@ -57,6 +59,18 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.marcosbox.boxshell.ui.FilesActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.marcosbox.boxshell.ui.LockActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <service
             android:name="com.marcosbox.boxshell.session.SessionService"

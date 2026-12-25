@@ -875,6 +875,44 @@ class Terminal(cols: Int, rows: Int, private val maxScrollback: Int = 10_000) {
         return intArrayOf(a, maxOf(b, a))
     }
 
+    /** Un risultato della ricerca, estremi compresi. */
+    class Hit(val line1: Long, val col1: Int, val line2: Long, val col2: Int)
+
+    /** Cerca in cronologia e schermo senza badare alle maiuscole, anche a cavallo delle righe andate a capo da sole. */
+    @Synchronized
+    fun search(query: String, max: Int = 5000): List<Hit> {
+        val q = query.codePoints().map { Character.toLowerCase(it) }.toArray()
+        val out = ArrayList<Hit>()
+        if (q.isEmpty()) return out
+        val r = lineRange()
+        var cps = IntArray(256); var pos = LongArray(256); var n = 0
+        var i = r.first
+        while (i <= r.last) {
+            val l = lineAt((i - evicted).toInt())
+            for (c in 0 until minOf(cols, l.cp.size)) {
+                if (l.st[c] and Style.TAIL != 0L) continue
+                if (n == cps.size) { cps = cps.copyOf(n * 2); pos = pos.copyOf(n * 2) }
+                cps[n] = if (l.cp[c] == 0) 32 else Character.toLowerCase(l.cp[c])
+                pos[n++] = (i shl 12) or c.toLong()
+            }
+            if (!l.wrapped || i == r.last) {
+                var s = 0
+                while (s <= n - q.size) {
+                    var k = 0
+                    while (k < q.size && cps[s + k] == q[k]) k++
+                    if (k < q.size) { s++; continue }
+                    val a = pos[s]; val b = pos[s + k - 1]
+                    out.add(Hit(a shr 12, (a and 4095).toInt(), b shr 12, (b and 4095).toInt()))
+                    if (out.size >= max) return out
+                    s += k
+                }
+                n = 0
+            }
+            i++
+        }
+        return out
+    }
+
     /** Testo dello schermo attuale, una riga per riga. */
     @Synchronized
     fun screenText(): List<String> = scr.map { l -> StringBuilder().also { l.appendTo(it, 0, cols) }.toString() }

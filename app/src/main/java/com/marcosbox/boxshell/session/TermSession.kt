@@ -5,6 +5,8 @@ import com.marcosbox.boxshell.R
 import com.marcosbox.boxshell.data.Host
 import com.marcosbox.boxshell.data.Secrets
 import com.marcosbox.boxshell.data.Store
+import com.marcosbox.boxshell.mosh.MoshConnection
+import com.marcosbox.boxshell.mosh.MoshMissingException
 import com.marcosbox.boxshell.ssh.CancelledException
 import com.marcosbox.boxshell.ssh.Connection
 import com.marcosbox.boxshell.ssh.Forward
@@ -37,6 +39,9 @@ class TermSession(val host: Host) {
     @Volatile var prompt: Prompt<*>? = null; private set
     @Volatile var connectedOnce = false; private set
 
+    /** Mosh: il server non si sente da qualche secondo, ma la sessione resta viva. */
+    @Volatile var silent = false; private set
+
     /** Chiamata dal thread di rete a ogni blocco di dati. */
     @Volatile var onOutput: (() -> Unit)? = null
     @Volatile var onBell: (() -> Unit)? = null
@@ -63,6 +68,7 @@ class TermSession(val host: Host) {
         val e = ++epoch
         state = State.CONNECTING
         reason = ""
+        silent = false
         Sessions.changed()
         Thread({ run(e) }, "ssh-connect").start()
     }
@@ -76,14 +82,15 @@ class TermSession(val host: Host) {
             }
             override fun info(message: String) = say(e, message)
             override fun forwardFailed(f: Forward, reason: String) = say(e, App.instance.getString(R.string.tunnel_failed, f.label, reason))
+            override fun contact(ok: Boolean) { if (e == epoch) { silent = !ok; Sessions.changed() } }
             override fun closed(exitCode: Int?) { Sessions.main.post { if (e == epoch) ended(exitCode) } }
         }
         try {
-            val c: Connection = if (host.telnet) TelnetConnection(host.host, host.port, sink) else ssh(e, sink)
+            val c: Connection = if (host.telnet) TelnetConnection(host.host, host.port, sink) else if (host.usesMosh) MoshConnection(ssh(e, sink), sink) else ssh(e, sink)
             conn = c
             if (e != epoch) { c.disconnect(); return }
             c.connect(terminal.cols, terminal.rows)
-            (c as? SshConnection)?.acceptedPassword?.let { typedPassword = it }
+            (c as? SshConnection ?: (c as? MoshConnection)?.ssh)?.acceptedPassword?.let { typedPassword = it }
             Sessions.main.post {
                 if (e != epoch) return@post
                 state = State.CONNECTED
@@ -105,13 +112,15 @@ class TermSession(val host: Host) {
 
     private fun ssh(e: Int, sink: SshConnection.Sink): SshConnection {
         val jump = Store.host(host.jumpId)?.takeIf { it.id != host.id }
+        // Mosh parla direttamente con il server via UDP: attraverso un altro host non può passare.
+        if (jump != null && host.usesMosh) throw IllegalStateException(App.instance.getString(R.string.err_jump_mosh))
         if (jump?.telnet == true) throw IllegalStateException(App.instance.getString(R.string.err_jump_telnet, jump.title))
         val cfg = SshConfig(target(host, typedPassword), jump?.let { target(it, null) }, host.forwards,
-            host.compression, host.agentForwarding, shell = host.shell)
+            host.compression, host.agentForwarding, shell = host.shell && !host.usesMosh)
         return SshConnection(cfg, Store, Asker(e), sink)
     }
 
-    private fun isNetwork(x: Throwable) = x.message?.startsWith("Auth ") != true
+    private fun isNetwork(x: Throwable) = x !is MoshMissingException && x.message?.startsWith("Auth ") != true
 
     private fun ended(code: Int?) {
         terminal.resetModes()
@@ -148,6 +157,13 @@ class TermSession(val host: Host) {
         prompt = null
         state = State.CLOSED
         conn?.disconnect()
+    }
+
+    /** Canale per i file, sulla connessione già aperta. Da chiamare fuori dal thread principale. */
+    fun sftp(): com.jcraft.jsch.ChannelSftp = when (val c = conn) {
+        is SshConnection -> c.sftp()
+        is MoshConnection -> c.sftp()
+        else -> throw java.io.IOException("closed")
     }
 
     fun write(b: ByteArray) { if (state == State.CONNECTED && b.isNotEmpty()) conn?.write(b) }
@@ -209,6 +225,7 @@ object Errors {
         val chain = generateSequence(x) { it.cause }.take(6).toList()
         val text = chain.joinToString(" ") { it.message ?: "" }
         return when {
+            x is MoshMissingException -> app.getString(R.string.err_mosh, x.output)
             chain.any { it is java.net.UnknownHostException } -> app.getString(R.string.err_unknown_host)
             "refused" in text -> app.getString(R.string.err_refused)
             chain.any { it is java.net.SocketTimeoutException } || "timeout" in text -> app.getString(R.string.err_timeout)

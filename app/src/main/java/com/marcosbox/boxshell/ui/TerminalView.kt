@@ -31,6 +31,7 @@ import com.marcosbox.boxshell.term.Frame
 import com.marcosbox.boxshell.term.Key
 import com.marcosbox.boxshell.term.Keys
 import com.marcosbox.boxshell.term.Style
+import com.marcosbox.boxshell.term.Terminal
 import com.marcosbox.boxshell.term.Theme
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -45,6 +46,10 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         fun modifiersChanged()
         /** Chiamata a ogni ridisegno: il contenuto può essere cambiato. */
         fun screenDrawn()
+        /** Sta per partire un Invio. */
+        fun entering()
+        fun search()
+        fun bellRang()
     }
 
     var session: TermSession? = null
@@ -55,7 +60,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
             scroll = 0
             scroller.forceFinished(true)
             v?.onOutput = ::requestFrame
-            v?.onBell = { if (Store.bell) post { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) } }
+            v?.onBell = { post { host.bellRang() }; if (Store.bell) post { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) } }
             applyTheme()
             fit()
             invalidate()
@@ -64,6 +69,36 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
     // --- modificatori della barra dei tasti: 0 spento, 1 per un tasto, 2 bloccato ---
     var ctrl = 0
     var alt = 0
+
+    /** Risultati della ricerca in ordine di posizione, e quello su cui ci si trova. */
+    private var hits: List<Terminal.Hit> = emptyList()
+    private var hit = -1
+
+    fun showHits(l: List<Terminal.Hit>, current: Int) {
+        hits = l
+        hit = current
+        val t = session?.terminal
+        val h = l.getOrNull(current)
+        if (t != null && h != null && (h.line1 < frame.topLine || h.line2 >= frame.topLine + frame.rows)) {
+            val r = t.lineRange()
+            scrollTo((r.last - h.line1).toInt() - frame.rows / 2)
+        }
+        invalidate()
+    }
+
+    /** 0 nessuno, 1 risultato, 2 risultato attuale. */
+    private fun hitAt(line: Long, col: Int): Int {
+        var a = 0
+        var b = hits.size - 1
+        while (a <= b) {
+            val m = (a + b) ushr 1
+            val h = hits[m]
+            if (line < h.line1 || line == h.line1 && col < h.col1) b = m - 1
+            else if (line > h.line2 || line == h.line2 && col > h.col2) a = m + 1
+            else return if (m == hit) 2 else 1
+        }
+        return 0
+    }
 
     private var theme: Theme = Store.theme
     private val frame = Frame()
@@ -189,6 +224,11 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
     }
 
     private fun cellBg(f: Frame, i: Int, line: Long, col: Int): Int {
+        if (hits.isNotEmpty()) {
+            // Arancione mescolato allo sfondo del tema: il testo resta leggibile su tutti i temi.
+            val back = theme.color(Style.DEFAULT_COLOR, theme.bg)
+            when (hitAt(line, col)) { 1 -> return blend(back, HIT); 2 -> return blend(HIT, back) }
+        }
         if (selecting && selected(line, col)) return theme.color(theme.selection or Style.RGB, 0)
         val s = f.st[i]
         val inv = (s and Style.INVERSE != 0L) != f.reverse
@@ -537,6 +577,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         val t = session?.terminal ?: return
         toBottom()
         clearSelection()
+        if (k == Key.ENTER) host.entering()
         send(Keys.encode(k, c || ctrl > 0, a || alt > 0, shift, t.appCursor, Store.backspaceDel))
         releaseModifiers()
     }
@@ -578,6 +619,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         val k = KEYS[code]
         if (k != null) { press(k, e.isCtrlPressed, e.isAltPressed, e.isShiftPressed); return true }
         if (e.isCtrlPressed && e.isShiftPressed) when (code) {
+            KeyEvent.KEYCODE_F -> { host.search(); return true }
             KeyEvent.KEYCODE_V -> { host.paste(); return true }
             KeyEvent.KEYCODE_C -> { if (selecting) { host.copy(selectedText()); clearSelection() }; return true }
         }
@@ -616,6 +658,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
     private companion object {
         /** Trasparente: la cella mostra lo sfondo della vista. */
         const val NO_BG = 0
+        const val HIT = 0xFFFF8A1F.toInt()
         val KEYS: Map<Int, Key> = mapOf(
             KeyEvent.KEYCODE_DPAD_UP to Key.UP, KeyEvent.KEYCODE_DPAD_DOWN to Key.DOWN,
             KeyEvent.KEYCODE_DPAD_LEFT to Key.LEFT, KeyEvent.KEYCODE_DPAD_RIGHT to Key.RIGHT,

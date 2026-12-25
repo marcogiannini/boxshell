@@ -1,6 +1,6 @@
 name: Prova su emulatore
 
-# Installa l'APK su Android 8, 14 e 15, la usa contro un server SSH vero e si ferma al primo problema.
+# Installa l'APK su Android 8, 14 e 16, la usa contro un server SSH vero e si ferma al primo problema.
 on:
   workflow_dispatch:
   pull_request:
@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [26, 34, 36]
+        script: [prova_emulatore, prova_novita]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -31,8 +32,9 @@ jobs:
           echo 'prova:prova' | sudo chpasswd
           sudo mkdir -p /run/sshd
           printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-prova.conf
+          echo 'MaxStartups 100' | sudo tee -a /etc/ssh/sshd_config.d/00-prova.conf
           sudo service ssh restart
-          sudo apt-get update -q && sudo apt-get install -yq inetutils-telnetd socat
+          sudo apt-get update -q && sudo apt-get install -yq inetutils-telnetd socat mosh iptables
           pip install --break-system-packages -q pillow || true
           python3 tools/finto_gestionale.py >/dev/null 2>&1 &
           sudo socat TCP-LISTEN:2323,bind=127.0.0.1,fork,reuseaddr EXEC:/usr/sbin/telnetd >/dev/null 2>&1 &
@@ -42,9 +44,9 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          script: python3 tools/prova_emulatore.py
+          script: python3 tools/${{ matrix.script }}.py
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: schermate-api${{ matrix.api }}
+          name: schermate-${{ matrix.script }}-api${{ matrix.api }}
           path: schermate/*
