@@ -12,6 +12,9 @@ class MoshConnection(val ssh: SshConnection, private val sink: SshConnection.Sin
     @Volatile private var client: MoshClient? = null
     @Volatile private var closed = false
 
+    /** Ultima misura chiesta: durante l'accesso la tastiera si apre e lo schermo cambia altezza. */
+    @Volatile private var size: Pair<Int, Int>? = null
+
     override fun connect(cols: Int, rows: Int) {
         ssh.connect(cols, rows)
         val out = try { ssh.exec(START, cols, rows) { READY.containsMatchIn(it) } } catch (e: Throwable) { ssh.disconnect(); throw e }
@@ -24,12 +27,12 @@ class MoshConnection(val ssh: SshConnection, private val sink: SshConnection.Sin
             override fun ended() { if (!closed) { closed = true; ssh.disconnect(); sink.closed(0) } }
         })
         client = c
-        c.start(cols, rows)
+        size.let { c.start(it?.first ?: cols, it?.second ?: rows) }
         if (closed) c.stop()
     }
 
     override fun write(data: ByteArray) { client?.write(data) }
-    override fun resize(cols: Int, rows: Int) { client?.resize(cols, rows) }
+    override fun resize(cols: Int, rows: Int) { size = cols to rows; client?.resize(cols, rows) }
     override fun disconnect() { closed = true; client?.stop(); ssh.disconnect() }
     fun sftp(): ChannelSftp = ssh.sftp()
 

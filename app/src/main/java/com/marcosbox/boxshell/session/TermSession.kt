@@ -171,7 +171,7 @@ class TermSession(val host: Host) {
     fun resize(cols: Int, rows: Int) {
         if (cols == terminal.cols && rows == terminal.rows) return
         terminal.resize(cols, rows)
-        if (state == State.CONNECTED) conn?.resize(terminal.cols, terminal.rows)
+        if (state == State.CONNECTED || host.usesMosh) conn?.resize(terminal.cols, terminal.rows)
     }
 
     private fun say(e: Int, message: String) {

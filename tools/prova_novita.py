@@ -65,7 +65,7 @@ def apri(azione=None, *extra):
 def lista():
     """Torna all'elenco degli host, da qualunque schermata."""
     for _ in range(5):
-        sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top"); time.sleep(2)
+        sh("shell", "am", "start", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top"); time.sleep(2)
         if any("Search or type" in t or "No saved hosts" in t for t in testi()):
             return
         tasto(4)
@@ -195,8 +195,9 @@ def prova_5():
     ok("collegamento all'avvio, con mosh")
     # La rete sparisce e torna: la sessione deve restare la stessa.
     scrivi("export SEGNO=vivo"); tasto(66); time.sleep(1)
-    porta = server("ss -lunp | grep mosh-server | grep -oE ':[0-9]+' | head -1").strip(":")
-    server("iptables -A INPUT -p udp --dport %s -j DROP" % porta); time.sleep(12); foto("mosh-muto")
+    porta = server("ss -Hlunp | grep mosh-server | awk '{print $4}' | sed 's/.*://' | tail -1")
+    print("..  mosh sulla porta %s: %s" % (porta, server("ss -Hlunp | grep mosh")), flush=True)
+    server("iptables -A INPUT -p udp --dport %s -j DROP" % porta); time.sleep(12); print("..  " + server("iptables -vnL INPUT | tail -2"), flush=True); foto("mosh-muto")
     trova("No reply from the server"); server("iptables -D INPUT -p udp --dport %s -j DROP" % porta); time.sleep(6)
     assert not any("No reply" in t for t in testi()), "Il contatto non è tornato"
     scrivi("echo $SEGNO > %s-segno" % SEGNO); tasto(66); time.sleep(3)
