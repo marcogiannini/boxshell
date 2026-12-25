@@ -95,15 +95,14 @@ class FilesActivity : BaseActivity() {
     private fun run2(target: String) = run { c ->
         try {
             val real = if (target.isEmpty()) c.home ?: c.pwd() else c.realpath(quote(target))
-            val out = ArrayList<Entry>()
-            c.ls(quote(real)) { e ->
-                if (e.filename != "." && e.filename != "..") {
-                    val a: SftpATTRS = e.attrs
-                    // Un collegamento può puntare a una cartella: va seguito per saperlo.
-                    val dir = a.isDir || a.isLink && try { c.stat(quote(join(real, e.filename))).isDir } catch (x: SftpException) { false }
-                    out.add(Entry(e.filename, dir, a.isLink, a.size, a.mTime.toLong() * 1000))
-                }
-                ChannelSftp.LsEntrySelector.CONTINUE
+            val found = ArrayList<ChannelSftp.LsEntry>()
+            c.ls(quote(real)) { e -> if (e.filename != "." && e.filename != "..") found.add(e); ChannelSftp.LsEntrySelector.CONTINUE }
+            // Un collegamento può puntare a una cartella: va seguito per saperlo. Solo a elenco finito,
+            // perché JSch usa la stessa memoria per leggere l'elenco e per le altre richieste.
+            val out = found.mapTo(ArrayList()) { e ->
+                val a: SftpATTRS = e.attrs
+                val dir = a.isDir || a.isLink && try { c.stat(quote(join(real, e.filename))).isDir } catch (x: SftpException) { false }
+                Entry(e.filename, dir, a.isLink, a.size, a.mTime.toLong() * 1000)
             }
             out.sortWith(compareByDescending<Entry> { it.dir }.thenBy { it.name.lowercase() });
             { path = real; show(out) }

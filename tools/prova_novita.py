@@ -31,10 +31,15 @@ def scorri(su=True, volte=1):
 
 
 def cerca(testo, volte=14):
-    """Scorre la pagina finché il testo non è in vista."""
+    """Scorre la pagina finché il testo sta nella parte alta: più in basso lo coprirebbero pulsanti e tastiera."""
+    alto = int(re.findall(r"x(\d+)", sh("shell", "wm", "size"))[-1])
+    prima = None
     for _ in range(volte):
-        if any(testo.lower() in t.lower() for t in testi()):
-            return trova(testo)
+        t = [n for n in nodi() if testo.lower() in ((n.get("text") or "") + "|" + (n.get("content-desc") or "")).lower()]
+        dove = limiti(t[0])[1] if t else None
+        if t and (dove < alto * 0.6 or dove == prima):
+            return t[0]
+        prima = dove
         scorri()
     return trova(testo, 2)
 

@@ -534,6 +534,9 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         item(R.string.search) { search() }
         item(R.string.snippets) { pickSnippet() }
         if (!s.host.telnet && s.state == State.CONNECTED) item(R.string.files) { startActivity(Intent(this, FilesActivity::class.java)) }
+        item(R.string.disconnect) { Sessions.remove(s) }
+        item(R.string.reconnect) { s.connect() }
+        item(R.string.duplicate) { Sessions.open(s.host); update() }
         item(if (functionKeys.visibility == View.VISIBLE) R.string.hide_function_keys else R.string.show_function_keys) {
             functionKeys.visibility = if (functionKeys.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -542,9 +545,6 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
             keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
         }
         item(R.string.clear_history) { s.terminal.clearHistory(); term.toBottom(); term.invalidate() }
-        item(R.string.duplicate) { Sessions.open(s.host); update() }
-        item(R.string.reconnect) { s.connect() }
-        item(R.string.disconnect) { Sessions.remove(s) }
         m.show()
     }
 
