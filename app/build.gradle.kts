@@ -15,7 +15,7 @@ android {
         versionName = "0.2.0"
     }
 
-    // Firma della release: chiave nei segreti di GitHub (vedi README, «Firma dell'APK»).
+    // Firma della release: chiave nei segreti di GitHub (vedi .github/workflows/release.yml).
     signingConfigs {
         create("release") {
             val ks = System.getenv("ANDROID_KEYSTORE_FILE")

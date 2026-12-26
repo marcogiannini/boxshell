@@ -49,14 +49,6 @@ I testi dell'app si modificano in `tools/gen_strings.py`, non negli `strings.xml
 
 La variante `play` è quella per il Google Play Store, senza link per le donazioni: `./gradlew bundlePlayRelease`. I testi della scheda sono in `play-store/`.
 
-### Firma dell'APK
-
-Nei segreti del repository servono `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Senza, l'APK viene firmato con la chiave di debug e la release non viene pubblicata.
-
-### Nuova versione
-
-Aggiorna `versionName` e `versionCode` in `app/build.gradle.kts` e aggiungi `.github/release-notes/vX.Y.Z.md`.
-
 ## Sostieni il progetto
 
 BoxShell è gratuita, open source e senza pubblicità. Se ti è utile, puoi offrirmi un caffè su Ko-fi.
