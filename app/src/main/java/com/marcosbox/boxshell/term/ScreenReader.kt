@@ -33,6 +33,24 @@ object ScreenReader {
     /** Parole con cui i gestionali segnalano un problema. */
     val ERROR = Regex("(?i)\\b(errore|error|errat[oaie]|non valid[oaie]|non trovat[oaie]|inesistente|sconosciut[oaie]|rifiutat[oaie]|non ammess[oaie]|attenzione|invalid|not found|denied)\\b")
 
+    private const val UP = "indietro|ritorn[oa]|torna|precedente|annulla|back|return|previous|cancel"
+    private const val OUT = "esci|uscita|fine|exit|quit"
+    /** Indicazioni nel testo come «0=ESCI» o «ESC: TORNA AL MENU». */
+    private val HINT = Regex("(?i)(?<![\\p{L}\\p{N}])(ESC|F(?:1[0-2]|[1-9])|\\d{1,2}|[A-Z])\\s*[=:]\\s*(?:$UP|$OUT)\\b")
+
+    /**
+     * Come si torna alla schermata precedente: nome di un [Key] oppure il testo da scrivere.
+     * Vale quello che dice lo schermo; se non dice nulla si prova Esc.
+     */
+    fun back(s: GuidedScreen): String {
+        for (words in listOf(UP, OUT)) {
+            val r = Regex("(?i)\\b(?:$words)\\b")
+            (s.functionKeys + s.options).firstOrNull { r.containsMatchIn(it.label) }?.let { return it.key }
+        }
+        val text = s.lines.map { if (it.label.isEmpty()) it.text else it.label + ": " + it.text } + s.prompt
+        return text.firstNotNullOfOrNull { HINT.find(it) }?.groupValues?.get(1)?.uppercase() ?: Key.ESC.name
+    }
+
     fun read(screen: List<String>, cursorX: Int, cursorY: Int): GuidedScreen? {
         // Richiesta: la parte della riga del cursore che lo precede.
         var prompt = ""

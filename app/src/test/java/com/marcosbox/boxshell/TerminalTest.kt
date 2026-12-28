@@ -107,6 +107,14 @@ class TerminalTest {
         assertEquals(listOf(GuidedScreen.Option("F3", "ESCI"), GuidedScreen.Option("F5", "CONFERMA TUTTO")), s.functionKeys)
     }
 
+    @Test fun trovaIlTastoPerTornareIndietro() {
+        assertEquals("F3", ScreenReader.back(screen("PRELIEVO", "F3=ESCI  F5=CONFERMA", "QUANTITA:")!!))
+        assertEquals("F4", ScreenReader.back(screen("PRELIEVO", "F3=ESCI  F4=INDIETRO", "QUANTITA:")!!))
+        assertEquals("0", ScreenReader.back(screen("MENU", "1. Carico", "2. Scarico", "0. Uscita", "Scelta:")!!))
+        assertEquals("0", ScreenReader.back(screen("CARICO", "0=ESCI", "ARTICOLO:")!!))
+        assertEquals("ESC", ScreenReader.back(screen("CARICO", "ARTICOLO: ab", "QUANTITA:")!!))
+    }
+
     @Test fun menuSuDueColonneEConZeroInFondo() {
         val s = screen("MENU", "1. Carico     2. Scarico", "3. Trasferimento", "0. Uscita", "Scelta: 3")!!
         assertEquals(listOf("1", "2", "3", "0"), s.options.map { it.key }); assertEquals("Scarico", s.options[1].label); assertEquals("3", s.value)

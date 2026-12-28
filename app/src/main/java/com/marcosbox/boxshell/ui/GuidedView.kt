@@ -25,6 +25,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         fun choose(o: GuidedScreen.Option)
         fun key(k: Key)
         fun openKeyboard()
+        fun back()
     }
 
     private val body = ui.column()
@@ -34,6 +35,21 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
     private val field = ui.column(label, value)
     private val keys = ui.row()
     private var shown: GuidedScreen? = null
+    private val back = ui.button(ui.a.getString(R.string.back), color = ui.ink) { on.back() }.apply {
+        val arrow = ui.a.getDrawable(R.drawable.ic_back)!!.mutate()
+        arrow.setTint(ui.accent)
+        arrow.setBounds(0, 0, ui.dp(22), ui.dp(22))
+        setCompoundDrawablesRelative(arrow, null, null, null)
+        compoundDrawablePadding = ui.dp(8)
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        minHeight = ui.dp(52)
+        visibility = View.GONE
+    }
+
+    /** Fuori dal menu principale in cima compare «Indietro», che resta fermo mentre il resto scorre. */
+    var canGoBack: Boolean
+        get() = back.visibility == View.VISIBLE
+        set(v) { back.visibility = if (v) View.VISIBLE else View.GONE }
 
     init {
         orientation = VERTICAL
@@ -42,6 +58,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         body.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
         scroll.addView(body)
+        addView(back, ui.lp(l = 12, t = 12, r = 12))
         addView(scroll, ui.lp(h = 0, weight = 1f))
 
         field.apply {
@@ -161,7 +178,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         val ICONS = listOf(
             "accett|ricev|entrat|arriv|receiv" to R.drawable.ic_m_inbox,
             "sped|consegn|ship|vettor|uscit" to R.drawable.ic_m_truck,
-            "inventar|cont[ae]|count" to R.drawable.ic_m_list,
+            "inventar|cont[ae]\\b|contegg|count" to R.drawable.ic_m_list,
             "magazz|giacen|stock|articol|prodott|warehouse" to R.drawable.ic_m_box,
             "operator|utent|user|login" to R.drawable.ic_m_user,
             "util|impost|config|setup|setting" to R.drawable.ic_settings,

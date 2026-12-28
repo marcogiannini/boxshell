@@ -36,6 +36,14 @@ class Sessione(socketserver.StreamRequestHandler):
             self.registra(repr(c))
             if c == "\r":
                 return t
+            if c == "\x1b":
+                seq = c
+                if self.request.recv(1, 2):  # MSG_PEEK: i tasti funzione arrivano interi
+                    seq += self.tasto() + self.tasto()
+                self.registra(repr(seq))
+                if seq == "\x1bOR":
+                    return "F3"
+                continue
             if c == "\x7f":
                 if t:
                     t = t[:-1]
@@ -58,10 +66,18 @@ class Sessione(socketserver.StreamRequestHandler):
                 self.schermo(*MENU)
                 s = self.campo(subito)
                 self.registra("SCELTA " + s)
+                if s == "7":
+                    while True:
+                        self.schermo("UTILITY", "", "1 STAMPA ETICHETTE", "2 RISTAMPA", "", "SCELTA:")
+                        if self.campo(subito) == "0":
+                            break
                 if s == "6":
                     self.schermo("INVENTARIO", "", "UBICAZIONE: A-03-12", "ARTICOLO: VT-0540", "DESCRIZIONE: VITE TE 5X40 ZINCATA",
                                  "GIACENZA: 1250", "", "F3=ESCI  F5=CONFERMA", "", "QUANTITA CONTATA:")
-                    self.registra("QUANTITA " + self.campo())
+                    q = self.campo()
+                    if q == "F3":
+                        continue
+                    self.registra("QUANTITA " + q)
                     self.schermo("INVENTARIO", "", "ERRORE: CODICE NON TROVATO", "", "ARTICOLO:")
                     self.registra("ARTICOLO " + self.campo())
         except (EOFError, OSError, IndexError):

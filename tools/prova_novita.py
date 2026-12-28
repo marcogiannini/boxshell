@@ -255,6 +255,17 @@ def prova_9():
     sh("shell", "locksettings", "clear", "--old", "1234")
 
 
+def prova_indietro():
+    lista(); vista("telnet://10.0.2.2:2424"); trova("Cambio operatore"); time.sleep(1)
+    assert testi().count("Back") == 1, "Indietro compare anche nel menu principale"
+    tocca("Inventario"); trova("Giacenza"); time.sleep(1); foto("indietro"); tocca("Back", ultimo=True); trova("Cambio operatore")
+    ok("indietro con il tasto indicato dallo schermo")
+    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tasto(4); trova("Which key goes back?", 10); foto("indietro-scelta")
+    tocca("0 + Enter"); trova("Cambio operatore"); ok("indietro con il tasto scelto")
+    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tasto(4); trova("Cambio operatore"); ok("il tasto scelto resta memorizzato")
+    tocca("More actions"); tocca("Disconnect"); time.sleep(1)
+
+
 def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
@@ -273,6 +284,7 @@ def prova():
 
 
 PARTI = [
+    ("indietro", prova_indietro),
     ("modulo dell'host: campi interi, gruppo, password", prova_1),
     ("ricerca", prova_2),
     ("file", prova_3),
