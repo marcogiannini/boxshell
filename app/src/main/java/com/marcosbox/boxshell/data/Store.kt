@@ -100,7 +100,9 @@ object Store : KnownHostsStore {
 
     // --- backup ---
 
-    private val PREFS = listOf("tema", "tema-app", "testo", "schermo", "attivo", "campanello", "tasti", "backspace", "intero", "suoni", "avvio")
+    private val PREFS = listOf("tema", "tema-app", "testo", "schermo", "attivo", "campanello", "tasti", "backspace", "intero", "suoni", "avvio", "classica", "invio_lettura", "pulsanti_grandi", "voci")
+    /** Impostazioni che passano a un altro dispositivo con il QR. */
+    private val SHARED = listOf("classica", "intero", "suoni", "invio_lettura", "pulsanti_grandi", "tasti", "voci")
 
     /** Tutto l'archivio con password e chiavi in chiaro: va solo dentro un file cifrato. */
     @Synchronized
@@ -142,6 +144,42 @@ object Store : KnownHostsStore {
         }
         e.apply()
         return Restored(hosts.size, keys.size)
+    }
+
+    fun shared(): JSONObject = JSONObject().also { o -> for ((k, v) in prefs.all) if (k in SHARED) o.put(k, v) }
+
+    /** Aggiunge la configurazione letta da un QR. Un host già presente tiene password e chiave solo se l'indirizzo non cambia. */
+    @Synchronized
+    fun import(c: Share.Config) {
+        for (h in c.hosts) {
+            val old = hostList.firstOrNull { it.id == h.id }
+            if (old != null && old.address == h.address && old.protocol == h.protocol) {
+                h.password = old.password; h.keyId = old.keyId; h.jumpId = old.jumpId; h.postLogin = old.postLogin
+                h.forwards = old.forwards; h.lastUsed = old.lastUsed; h.shell = old.shell
+                h.compression = old.compression; h.agentForwarding = old.agentForwarding
+            }
+            hostList.removeAll { it.id == h.id }
+            hostList.add(h)
+        }
+        save()
+        val e = prefs.edit()
+        for (k in c.settings.keys()) if (k in SHARED) when (val v = c.settings.get(k)) {
+            is Boolean -> if (k != "voci") e.putBoolean(k, v)
+            is String -> if (k == "voci") e.putString(k, v)
+        }
+        e.apply()
+    }
+
+    /** Nome e icona scelti per una voce di menu; vuoti se restano quelli automatici. */
+    class Entry(val name: String, val icon: String)
+
+    private fun entries(): JSONObject = try { JSONObject(prefs.getString("voci", null) ?: "{}") } catch (e: org.json.JSONException) { JSONObject() }
+    fun entry(label: String): Entry? = entries().optJSONObject(label.trim().uppercase())?.let { Entry(it.optString("n"), it.optString("i")) }
+    fun setEntry(label: String, e: Entry?) {
+        val o = entries()
+        val k = label.trim().uppercase()
+        if (e == null || e.name.isBlank() && e.icon.isBlank()) o.remove(k) else o.put(k, JSONObject().put("n", e.name.trim()).put("i", e.icon))
+        prefs.edit().putString("voci", o.toString()).apply()
     }
 
     // --- impostazioni ---
@@ -198,14 +236,22 @@ object Store : KnownHostsStore {
     var sounds: Boolean
         get() = prefs.getBoolean("suoni", false)
         set(v) = prefs.edit().putBoolean("suoni", v).apply()
+    /** Invio da solo dopo la lettura di un codice. Spento di partenza: a volte il codice va completato a mano. */
+    var autoEnter: Boolean
+        get() = prefs.getBoolean("invio_lettura", false)
+        set(v) = prefs.edit().putBoolean("invio_lettura", v).apply()
+    /** Pulsanti e testi più grandi nella vista guidata, comodi con i guanti. */
+    var bigButtons: Boolean
+        get() = prefs.getBoolean("pulsanti_grandi", false)
+        set(v) = prefs.edit().putBoolean("pulsanti_grandi", v).apply()
     /** Host da aprire all'avvio, vuoto se nessuno. */
     var autoStart: String
         get() = prefs.getString("avvio", null) ?: ""
         set(v) = prefs.edit().putString("avvio", v).apply()
-    /** Gruppi richiusi nell'elenco. */
-    var closedGroups: Set<String>
-        get() = prefs.getStringSet("gruppi-chiusi", null)?.toSet() ?: emptySet()
-        set(v) = prefs.edit().putStringSet("gruppi-chiusi", v).apply()
+    /** Gruppo mostrato nella home, vuoto per tutti. */
+    var group: String
+        get() = prefs.getString("gruppo", null) ?: ""
+        set(v) = prefs.edit().putString("gruppo", v).apply()
     var askedNotifications: Boolean
         get() = prefs.getBoolean("notifiche", false)
         set(v) = prefs.edit().putBoolean("notifiche", v).apply()

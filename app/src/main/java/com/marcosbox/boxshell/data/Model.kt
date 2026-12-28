@@ -104,7 +104,14 @@ data class Snippet(val name: String, val text: String, val hostId: String = "") 
     val title: String get() = name.ifBlank { text.lineSequence().first() }
     fun toJson(): JSONObject = JSONObject().put("name", name).put("text", text).put("host", hostId)
 
+    /** Nomi fra graffe da chiedere prima di eseguire, come {servizio}. Le variabili della shell, che hanno il dollaro davanti, non contano. */
+    val fields: List<String> get() = FIELD.findAll(text).map { it.groupValues[1] }.distinct().toList()
+    /** Un campo lasciato vuoto resta com'è scritto: poteva non essere un campo. */
+    fun fill(values: Map<String, String>): String = FIELD.replace(text) { m -> values[m.groupValues[1]]?.ifEmpty { null } ?: m.value }
+
     companion object {
+        private val FIELD = Regex("(?<![$\\\\])\\{(\\p{L}[\\p{L}\\p{N} _-]{0,30})\\}")
+
         /** Fino alla 0.1.2 un comando era una semplice stringa. */
         fun fromJson(o: Any): Snippet = if (o is JSONObject) Snippet(o.optString("name"), o.getString("text"), o.optString("host")) else Snippet("", o.toString())
     }

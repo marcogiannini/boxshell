@@ -5,7 +5,7 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 
 [Italiano](README.md)
 
-- Saved hosts with names, colors and groups, search, quick connect by typing `user@host:port`. Long-press the app icon for the latest ones, or let one host open on startup.
+- Saved hosts with names, colors and groups, search, quick connect by typing `user@host:port`. Long-press the app icon for the latest ones, or let one host open on startup. The home screen previews open sessions.
 - Several sessions in tabs, kept alive in the background, with automatic reconnection.
 - xterm terminal with 256 colors and truecolor, 10,000 lines of searchable scrollback, full screen, six themes, pinch zoom, text selection, links, mouse support.
 - Key bar with Esc, Tab, Ctrl, Alt and arrows; F1–F12 and symbols from the menu.
@@ -14,7 +14,10 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 - Mosh, to stay connected when the signal comes and goes or you move from Wi-Fi to mobile data.
 - Guided view for text-based business applications: menus, prompts and function keys become buttons and fields. Prefer the plain terminal? Pick the classic view in the settings. Hardware keys and barcode scanners keep working. Optionally, a sound and a vibration tell whether each entry worked.
 - Local, remote and dynamic (SOCKS5) tunnels, jump host.
-- Named snippets, for all hosts or just one, and commands to run after sign-in.
+- Named snippets, for all hosts or just one, with parts to fill in (`systemctl restart {service}`), and commands to run after sign-in.
+- Set up other devices with a QR code; passwords, keys and tunnels are never included.
+- For warehouses: large buttons, custom entry names and icons, recent codes, camera scanning and optional automatic Enter after each scan.
+- Two sessions side by side on tablets, and session text saved to a file.
 - Backup of hosts, passwords, keys, snippets and settings in a password-protected file.
 - Optional lock with fingerprint or PIN.
 - Telnet for routers, switches and devices without SSH: `telnet host` or `telnet host port`. It is not encrypted, and the app says so.

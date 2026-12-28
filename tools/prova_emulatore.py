@@ -138,7 +138,7 @@ def prova():
     assert "isForeground=true" in n, "Il servizio non è in primo piano:\n" + n[:1500]
     sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity")
     # A seconda della versione si riapre la schermata in cui si era.
-    if "Open sessions" in testi():
+    if any(t in ("Open now", "Resume") for t in testi()):
         foto("sessioni"); tocca("prova@10.0.2.2")
     time.sleep(2); comando("sfondo"); ok("sessione viva in background, servizio in primo piano")
 
@@ -154,7 +154,7 @@ def prova():
     tocca("Dark"); tocca("Light"); time.sleep(3); foto("impostazioni-chiaro"); c = colori()
     assert "F6F7F9" in c, "Il tema chiaro non si applica: %s" % c
     tocca("Light"); tocca("Dark"); time.sleep(3); ok("impostazioni, tema chiaro e scuro")
-    for _ in range(4):
+    for _ in range(7):
         sh("shell", "input", "swipe", "160", "500", "160", "120", "200"); time.sleep(1)
     trova("Donate on Ko-fi"); foto("sostieni"); tocca("Donate on Ko-fi"); time.sleep(3)
     # Si guarda la richiesta e non il browser: quello dell'emulatore con Android 8 si chiude da solo.

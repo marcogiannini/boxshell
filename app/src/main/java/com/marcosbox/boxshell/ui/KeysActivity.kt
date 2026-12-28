@@ -24,7 +24,7 @@ class KeysActivity : BaseActivity() {
         ui = Ui(this)
         val gen = ui.button(getString(R.string.generate), primary = true) { generate() }.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = 8) }
         val imp = ui.button(getString(R.string.import_key)) { chooseImport() }.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        val body = ui.page(ui.header(getString(R.string.keys)), ui.row(gen, imp).apply { layoutParams = ui.lp(l = 16, t = 8, r = 16, b = 12) })
+        val body = ui.page(ui.titleBar(getString(R.string.keys)), ui.row(gen, imp).apply { layoutParams = ui.lp(l = 16, t = 8, r = 16, b = 12) }, ui.nav(Tab.KEYS))
         list = ui.column()
         body.addView(list)
         build()

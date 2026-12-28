@@ -83,6 +83,24 @@ def tutto_schermo():
     assert limiti(foto_n[0])[1] <= 12 * DENS, "Resta una striscia vuota in alto: %s" % foto_n[0]["bounds"]
 
 
+def esatto(testo):
+    """Tocca l'elemento con proprio questo testo."""
+    a, b, c, d = limiti([n for n in nodi() if n.get("text") == testo][-1])
+    sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(1.5)
+
+
+def menu(voce):
+    """Sceglie dal menu del terminale, scorrendolo se è più lungo dello schermo."""
+    tocca("More actions"); time.sleep(1)
+    for _ in range(4):
+        if any(voce.lower() in t.lower() for t in testi()):
+            break
+        n = [limiti(x) for x in nodi() if x.get("class") == "android.widget.ListView"]
+        a, b, c, d = n[-1]
+        sh("shell", "input", "swipe", str((a + c) // 2), str(int(b + (d - b) * 0.8)), str((a + c) // 2), str(int(b + (d - b) * 0.2)), "400"); time.sleep(1)
+    tocca(voce); time.sleep(1)
+
+
 def menu_host(nome):
     """Apre il menu ⋮ della scheda di un host."""
     y = limiti([n for n in nodi() if n.get("text") == nome][-1])[1]
@@ -146,9 +164,7 @@ def prova_1():
     campo("Host or IP address", "10.0.2.2"); campo("User", "prova"); chiudi_tastiera()
     campo("Name", "Server"); chiudi_tastiera(); campo("Group", "Lavoro"); chiudi_tastiera()
     campo("Password", "prova"); chiudi_tastiera(); foto("host-compilato"); tocca("Save", ultimo=True)
-    trova("Lavoro  (1)"); foto("gruppo"); tocca("Lavoro  (1)")
-    assert not any(t == "Server" for t in testi()), "Il gruppo non si è chiuso"
-    tocca("Lavoro  (1)"); ok("gruppi")
+    trova("Lavoro"); tocca("Lavoro"); trova("Server"); foto("gruppo"); esatto("All"); trova("Server"); ok("gruppi")
 
     tocca("Server"); tocca("Accept and connect"); time.sleep(4); comando("novita"); ok("password salvata")
 
@@ -191,9 +207,18 @@ def prova_3():
 
 def prova_4():
     # comandi con nome
-    tocca("Settings"); cerca("Add snippet"); tocca("Add snippet")
+    tocca("Commands"); tocca("Add snippet")
     campo("Name (optional)", "Spazio"); campo("Command", "df"); chiudi_tastiera(); foto("comando"); tocca("Save", ultimo=True)
-    cerca("Spazio"); foto("comandi"); ok("comando con nome"); lista()
+    cerca("Spazio"); foto("comandi"); ok("comando con nome")
+    tocca("Add snippet"); campo("Name (optional)", "Campo"); campo("Command", "echo {cosa} > %s/campo" % CASA); chiudi_tastiera(); tocca("Save", ultimo=True)
+    lista(); tocca("Connected"); time.sleep(2); menu("Snippets"); tocca("Campo"); trova("Fill in the command"); scrivi("prova-campo"); foto("comando-campi"); tocca("Run", ultimo=True); time.sleep(2)
+    assert server("cat %s/campo" % CASA) == "prova-campo", "Il campo non è stato riempito"
+    ok("comando con un campo da completare")
+    chiudi_tastiera(); menu("Save text"); salva_documento(); time.sleep(2)
+    f = [r for r in sh("shell", "ls /sdcard/Download/").splitlines() if r.startswith("Server-")]
+    assert f and "prova@" in sh("shell", "cat '/sdcard/Download/%s'" % f[0].strip()), "Testo non salvato: %s" % f
+    ok("testo della sessione salvato in un file")
+    lista()
 
 
 def prova_5():
@@ -350,6 +375,56 @@ def prova_vista():
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
 
 
+def prova_magazzino():
+    lista(); vista("telnet://10.0.2.2:2424"); trova("Cambio operatore"); time.sleep(1)
+    a, b, c, d = limiti(cerca("Utility")); sh("shell", "input", "swipe", str(a + 9), str(b + 5), str(a + 9), str(b + 5), "900"); time.sleep(1)
+    trova("Customize this entry"); scrivi("Attrezzi"); chiudi_tastiera(); tocca("Automatic", ultimo=True); tocca("Printer"); foto("personalizza"); tocca("Save", ultimo=True)
+    cerca("Attrezzi"); foto("personalizzata"); ok("nome e icona scelti")
+    scorri(su=False, volte=2); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("8000000043030"); time.sleep(3)
+    assert "QUANTITA 8000000043030" not in server("cat /tmp/gestionale-2424.log"), "L'invio automatico deve partire spento"
+    ok("invio automatico spento di partenza")
+    menu("Recent codes"); trova("8000000043030"); foto("ultimi-codici"); tocca("Cancel"); tocca("Back", ultimo=True); time.sleep(2)
+    lista(); tocca("Settings"); cerca("Automatic Enter"); tocca("Automatic Enter"); cerca("Large buttons"); tocca("Large buttons"); time.sleep(1); foto("magazzino")
+    lista(); tocca("Connected"); trova("Inventario"); time.sleep(1); foto("pulsanti-grandi"); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("8000000043030"); time.sleep(3)
+    assert "QUANTITA 8000000043030" in server("cat /tmp/gestionale-2424.log"), "L'invio automatico non è partito"
+    ok("invio automatico dopo la lettura")
+    menu("Scan a code"); time.sleep(3); foto("fotocamera-permesso")
+    for t in ("While using the app", "ALLOW", "Allow"):
+        if any(t.lower() == x.lower() for x in testi()):
+            tocca(t); break
+    time.sleep(3); foto("fotocamera"); trova("Or use the device"); scrivi("5901234123457"); time.sleep(4)
+    assert "QUANTITA 5901234123457" in server("cat /tmp/gestionale-2424.log"), "Il codice letto non è arrivato"
+    ok("schermata di lettura")
+    lista(); tocca("Settings"); cerca("Automatic Enter"); tocca("Automatic Enter"); cerca("Large buttons"); tocca("Large buttons"); lista()
+
+
+def prova_qr():
+    import base64, json, zlib
+    lista(); tocca("Settings"); cerca("Show QR"); tocca("Show QR"); trova("Which hosts?"); tocca("Show QR", ultimo=True); trova("BoxShell setup"); time.sleep(1); foto("qr"); tocca("Close", ultimo=True); ok("QR mostrato")
+    z = zlib.compressobj(9, zlib.DEFLATED, -15)
+    dati = json.dumps({"v": 1, "s": {"voci": "{}"}, "h": [{"id": "dal-qr", "protocol": "TELNET", "name": "Da QR", "host": "10.9.9.9", "guided": True, "postLogin": "cattivo"}]}).encode()
+    link = "boxshell://config?d=" + base64.urlsafe_b64encode(z.compress(dati) + z.flush()).decode().rstrip("=")
+    lista(); sh("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "'%s'" % link); trova("Add these hosts?"); trova("10.9.9.9"); foto("qr-conferma")
+    tocca("Add", ultimo=True); time.sleep(1); cerca("Da QR"); ok("configurazione aggiunta da QR, dopo conferma")
+
+
+def prova_affiancate():
+    """Come su un tablet: due sessioni nello stesso schermo, ognuna con la sua misura."""
+    lista(); sh("shell", "wm", "size", "800x1280"); sh("shell", "wm", "density", "160"); time.sleep(4)
+    try:
+        lista(); foto("home-grande")
+        for _ in range(2):
+            lista(); cerca("Server"); esatto("Server"); time.sleep(6)
+            chiudi_tastiera()
+        menu("Two sessions"); time.sleep(2); foto("affiancate")
+        chiudi_tastiera(); comando("riquadro-1", 30)
+        sh("shell", "input", "tap", "150", "400"); time.sleep(2); comando("riquadro-2", 30); foto("affiancate-2")
+        lista(); time.sleep(2); foto("home-anteprime"); trova("Open now")
+        ok("due sessioni affiancate")
+    finally:
+        sh("shell", "wm", "size", "reset"); sh("shell", "wm", "density", "reset"); time.sleep(4)
+
+
 def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
@@ -380,6 +455,9 @@ PARTI = [
     ("shell locale", prova_locale),
     ("vista", prova_vista),
     ("suoni del magazzino", prova_7),
+    ("magazzino", prova_magazzino),
+    ("configurazione con QR", prova_qr),
+    ("sessioni affiancate", prova_affiancate),
     ("backup: crea, cancella tutto, ripristina", prova_8),
     ("blocco", prova_9),
 ]

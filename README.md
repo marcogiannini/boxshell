@@ -7,18 +7,20 @@ Si ispira alle funzioni di [ConnectBot](https://github.com/connectbot/connectbot
 
 ## Cosa fa
 
-- **Host salvati** con nome, colore e gruppo, ricerca e collegamento rapido scrivendo `utente@host:porta`. Tenendo premuta l'icona dell'app compaiono gli ultimi usati, e un host può partire da solo all'avvio.
+- **Host salvati** con nome, colore e gruppo, ricerca e collegamento rapido scrivendo `utente@host:porta`. Tenendo premuta l'icona dell'app compaiono gli ultimi usati, e un host può partire da solo all'avvio. La home mostra in anteprima le sessioni aperte; sugli schermi piccoli un pulsante riprende l'ultima.
 - **Più sessioni** in schede, che restano aperte in background e si ricollegano se cade la linea.
 - **Terminale** xterm a 256 colori e truecolor, 10.000 righe di cronologia con ricerca, sei temi, tutto schermo, zoom con due dita, selezione con maniglie, link, mouse nei programmi che lo usano.
 - **Barra dei tasti** con Esc, Tab, Ctrl, Alt e frecce; F1–F12 e simboli dal menu.
 - **Chiavi** Ed25519, ECDSA e RSA: si generano sul telefono o si importano nei formati OpenSSH, PEM e PuTTY (`.ppk` versione 2 e 3), anche con passphrase.
 - **File del server** via SFTP: sfoglia, scarica, carica, rinomina ed elimina, sulla connessione già aperta.
 - **Mosh**, per restare collegati quando il segnale va e viene o si passa dal Wi-Fi alla rete mobile.
-- **Vista guidata** per i gestionali a caratteri: menu, richieste e tasti funzione diventano pulsanti e campi, con un pulsante per tornare al menu precedente. Chi preferisce il terminale puro sceglie la vista classica nelle impostazioni. Tasti fisici e lettori di codici a barre continuano a funzionare. A scelta, un suono e una vibrazione dicono dopo ogni invio se è andata bene.
+- **Vista guidata** per i gestionali a caratteri: menu, richieste e tasti funzione diventano pulsanti e campi, con un pulsante per tornare al menu precedente. Chi preferisce il terminale puro sceglie la vista classica nelle impostazioni. Tasti fisici e lettori di codici a barre continuano a funzionare. A scelta, un suono e una vibrazione dicono dopo ogni invio se è andata bene. Per il magazzino ci sono anche pulsanti grandi, nomi e icone personalizzabili, ultimi codici letti, lettura con la fotocamera e, a scelta, l'invio automatico dopo ogni lettura.
 - **Tunnel** locali, remoti e dinamici (SOCKS5), collegamento attraverso un host ponte.
-- **Comandi rapidi** con un nome, per tutti gli host o per uno solo, e comandi da eseguire dopo l'accesso.
+- **Comandi rapidi** con un nome, per tutti gli host o per uno solo, con parti da completare al momento (`systemctl restart {servizio}`), e comandi da eseguire dopo l'accesso.
 - **Backup** di host, password, chiavi, comandi e impostazioni in un file protetto da password.
 - **Telnet** per router, switch e apparati che non hanno SSH: `telnet host` o `telnet host porta`. Non è cifrato, l'app lo ricorda.
+- **Configurazione con QR**: un dispositivo mostra il codice, gli altri lo leggono. Password, chiavi e tunnel non vengono inclusi.
+- **Due sessioni affiancate** sui tablet e testo della sessione salvabile in un file.
 - **Shell locale**: la shell di Android sul dispositivo, senza rete e senza root.
 
 Il **Protocollo** di ogni host si sceglie fra SSH, Mosh, Telnet e Locale.

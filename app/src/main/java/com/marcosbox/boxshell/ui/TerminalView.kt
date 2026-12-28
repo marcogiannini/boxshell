@@ -50,6 +50,8 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         fun entering()
         fun search()
         fun bellRang()
+        /** Arrivato un codice da un lettore; [confirmed] se il lettore ha già mandato Invio. */
+        fun scanned(code: String, confirmed: Boolean)
     }
 
     var session: TermSession? = null
@@ -600,7 +602,12 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
                 val e = editable ?: return
                 if (e.isNotEmpty()) { type(e.toString()); e.clear() }
             }
-            override fun commitText(text: CharSequence?, pos: Int): Boolean { super.commitText(text, pos); flush(); return true }
+            override fun commitText(text: CharSequence?, pos: Int): Boolean {
+                val composing = !editable.isNullOrEmpty()
+                super.commitText(text, pos); flush()
+                if (!composing && text != null) block(text.toString())
+                return true
+            }
             override fun finishComposingText(): Boolean { super.finishComposingText(); flush(); return true }
             override fun deleteSurroundingText(before: Int, after: Int): Boolean {
                 val e = editable
@@ -615,8 +622,37 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
 
     private var deadKey = 0
 
+    // --- lettori di codici: scrivono molto più in fretta di una persona ---
+
+    private val burst = StringBuilder()
+    private var burstAt = 0L
+    private val burstEnd = Runnable { val s = burst.toString(); burst.setLength(0); if (Codes.looksLikeCode(s)) host.scanned(s, false) }
+
+    /** Codice arrivato tutto insieme. */
+    private fun block(s: String) {
+        val code = s.trimEnd('\r', '\n', '\t')
+        if (Codes.looksLikeCode(code)) post { host.scanned(code, code.length < s.length) }
+    }
+
+    private fun burstChar(c: String) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - burstAt > 60) burst.setLength(0)
+        burstAt = now
+        burst.append(c)
+        removeCallbacks(burstEnd)
+        postDelayed(burstEnd, 150)
+    }
+
+    private fun burstEnter() {
+        removeCallbacks(burstEnd)
+        val s = burst.toString()
+        burst.setLength(0)
+        if (Codes.looksLikeCode(s) && android.os.SystemClock.uptimeMillis() - burstAt < 150) host.scanned(s, true)
+    }
+
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
         val k = KEYS[code]
+        if (k == Key.ENTER) burstEnter()
         if (k != null) { press(k, e.isCtrlPressed, e.isAltPressed, e.isShiftPressed); return true }
         if (e.isCtrlPressed && e.isShiftPressed) when (code) {
             KeyEvent.KEYCODE_F -> { host.search(); return true }
@@ -633,6 +669,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
         if (deadKey != 0) { val d = KeyCharacterMap.getDeadChar(deadKey, u); if (d != 0) u = d; deadKey = 0 }
         toBottom()
         clearSelection()
+        if (!e.isCtrlPressed) burstChar(String(Character.toChars(u)))
         send(Keys.text(String(Character.toChars(u)), e.isCtrlPressed || ctrl > 0, e.isAltPressed && !altGr || alt > 0))
         releaseModifiers()
         return true
@@ -641,7 +678,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
     /** Testo inviato dalle tastiere come evento multiplo. */
     override fun onKeyMultiple(code: Int, count: Int, e: KeyEvent): Boolean {
         val s = e.characters
-        if (code == KeyEvent.KEYCODE_UNKNOWN && !s.isNullOrEmpty()) { type(s); return true }
+        if (code == KeyEvent.KEYCODE_UNKNOWN && !s.isNullOrEmpty()) { type(s); block(s); return true }
         return super.onKeyMultiple(code, count, e)
     }
 

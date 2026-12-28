@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stesso ordine di GuidedView.CHOICES. -->
+    <string-array name="entry_icons">
+        <item>Lente</item>
+        <item>Scatola</item>
+        <item>Capannone</item>
+        <item>Segnaposto</item>
+        <item>Frecce</item>
+        <item>Camion</item>
+        <item>Vassoio</item>
+        <item>Lista</item>
+        <item>Stampante</item>
+        <item>Occhio</item>
+        <item>Persona</item>
+        <item>Regolazioni</item>
+        <item>Chiudi</item>
+        <item>Nessuna</item>
+    </string-array>
+</resources>

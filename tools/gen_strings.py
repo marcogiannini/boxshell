@@ -58,7 +58,7 @@ disconnect|Disconnetti|Disconnect
 reconnect|Ricollega|Reconnect
 duplicate|Duplica|Duplicate
 copy_of|%1$s (copia)|%1$s (copy)
-open_now|Sessioni aperte|Open sessions
+open_now|Aperte ora|Open now
 hosts|Host|Hosts
 add_host|Aggiungi host|Add host
 edit_host|Modifica host|Edit host
@@ -143,6 +143,45 @@ no_picker|Nessuna app per scegliere i file|No app available to pick files
 too_big|Il file è troppo grande per essere una chiave|The file is too large to be a key
 import_failed|Chiave non importata|Key not imported
 import_failed_text|Serve una chiave privata in formato OpenSSH, PEM o PuTTY. Dettaglio: %1$s|A private key in OpenSSH, PEM or PuTTY format is needed. Detail: %1$s
+commands|Comandi|Commands
+keys_short|Chiavi|Keys
+all_groups|Tutti|All
+resume|Riprendi|Resume
+last_used|Ultimo usato|Last used
+snippet_fields|Metti fra graffe quello che cambia, per esempio «systemctl restart {servizio}»: l’app lo chiede prima di eseguire.|Put what changes in braces, for example “systemctl restart {service}”: the app asks for it before running.
+snippet_run|Completa il comando|Fill in the command
+run|Esegui|Run
+warehouse|Magazzino|Warehouse
+s_auto_enter|Invio automatico dopo la lettura|Automatic Enter after a scan
+n_auto_enter|Conferma da solo i codici letti. Lascialo spento se a volte li completi a mano.|Confirms scanned codes by itself. Leave it off if you sometimes finish them by hand.
+s_big|Pulsanti grandi|Large buttons
+n_big|Pulsanti e testi più grandi nella vista guidata, comodi con i guanti.|Larger buttons and text in guided view, easier with gloves.
+qr_section|Configura altri dispositivi|Set up other devices
+qr_note|Passa host e impostazioni con un codice QR. Password, chiavi e tunnel non vengono inclusi.|Share hosts and settings with a QR code. Passwords, keys and tunnels are not included.
+qr_show|Mostra QR|Show QR
+qr_read|Leggi QR|Read QR
+qr_choose|Quali host?|Which hosts?
+qr_config|Configurazione BoxShell|BoxShell setup
+qr_hint|Sull’altro dispositivo apri Impostazioni e tocca Leggi QR.|On the other device, open Settings and tap Read QR.
+qr_too_big|Troppi host per un solo QR: scegline meno e ripeti con gli altri.|Too many hosts for one QR: choose fewer and repeat with the others.
+qr_not|Questo codice non contiene una configurazione di BoxShell.|This code does not hold a BoxShell setup.
+qr_add|Aggiungere questi host?|Add these hosts?
+qr_add_note|Continua solo se il QR viene da una persona di cui ti fidi. Le password andranno inserite al primo collegamento.|Continue only if the QR comes from someone you trust. You will enter passwords on the first connection.
+qr_add_ok|Aggiungi|Add
+qr_done|Configurazione aggiunta|Setup added
+scan_code|Leggi un codice|Scan a code
+scan_reader|Oppure usa il lettore del dispositivo|Or use the device’s scanner
+scan_light|Luce|Light
+scan_denied|Senza il permesso della fotocamera non si possono leggere codici. Puoi concederlo nelle impostazioni di Android.|Codes cannot be read without camera permission. You can grant it in Android settings.
+scan_none|Fotocamera non disponibile|Camera not available
+recent_codes|Ultimi codici|Recent codes
+save_text|Salva il testo in un file|Save text to a file
+saved_text|Testo salvato|Text saved
+split_on|Affianca due sessioni|Two sessions side by side
+split_off|Una sessione sola|Single session
+entry_edit|Personalizza la voce|Customize this entry
+entry_name|Nome|Name
+entry_icon|Icona|Icon
 settings|Impostazioni|Settings
 appearance|Aspetto del terminale|Terminal appearance
 text_size|Dimensione del testo: %1$s|Text size: %1$s
@@ -173,8 +212,6 @@ about_blog|Visita il blog: marcosbox.com|Visit the blog: marcosbox.com
 about_mail|Scrivi a info@marcosbox.com|Write to info@marcosbox.com
 about_no_app|Nessuna app disponibile: indirizzo copiato|No app available: address copied
 f_group|Gruppo (facoltativo)|Group (optional)
-group_open|Gruppo %1$s, %2$d host, aperto|Group %1$s, %2$d hosts, expanded
-group_closed|Gruppo %1$s, %2$d host, chiuso|Group %1$s, %2$d hosts, collapsed
 n_mosh|Resta collegato quando cambi rete o il segnale va e viene. Sul server deve esserci mosh e servono le porte UDP 60000–61000 aperte.|Stays connected when you change network or the signal comes and goes. The server needs mosh installed and UDP ports 60000–61000 open.
 f_auto|Collegati all’avvio|Connect on startup
 n_auto|Aprendo BoxShell si parte subito da questo host.|BoxShell opens straight to this host.

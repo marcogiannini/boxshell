@@ -26,6 +26,8 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         fun key(k: Key)
         fun openKeyboard()
         fun back()
+        /** Pressione lunga: nome e icona della voce. */
+        fun edit(o: GuidedScreen.Option)
     }
 
     private val body = ui.column()
@@ -35,6 +37,9 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
     private val field = ui.column(label, value)
     private val keys = ui.row()
     private var shown: GuidedScreen? = null
+    /** Ingrandimento di pulsanti e testi. */
+    private val k = if (Store.bigButtons) 1.3f else 1f
+    private fun big(dp: Int) = ui.dp((dp * k).toInt())
     private val back = ui.button(ui.a.getString(R.string.back), color = ui.ink) { on.back() }.apply {
         val arrow = ui.a.getDrawable(R.drawable.ic_back)!!.mutate()
         arrow.setTint(ui.accent)
@@ -42,7 +47,8 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         setCompoundDrawablesRelative(arrow, null, null, null)
         compoundDrawablePadding = ui.dp(8)
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        minHeight = ui.dp(52)
+        minHeight = big(52)
+        textSize = 15f * k
         visibility = View.GONE
     }
 
@@ -64,11 +70,11 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         field.apply {
             background = ui.ripple(ui.shape(ui.surface, 12).also { it.setStroke(ui.dp(2), ui.accent) })
             setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
-            minimumHeight = ui.dp(60)
+            minimumHeight = big(60)
             setOnClickListener { on.openKeyboard() }
         }
-        val enter = ui.button(ui.a.getString(R.string.enter), primary = true) { on.key(Key.ENTER) }.apply { minHeight = ui.dp(60) }
-        val esc = ui.button("Esc", color = ui.ink) { on.key(Key.ESC) }.apply { minHeight = ui.dp(60) }
+        val enter = ui.button(ui.a.getString(R.string.enter), primary = true) { on.key(Key.ENTER) }.apply { minHeight = big(60); textSize = 15f * k }
+        val esc = ui.button("Esc", color = ui.ink) { on.key(Key.ESC) }.apply { minHeight = big(60); textSize = 15f * k }
         val bottom = ui.column(
             keys,
             ui.row(
@@ -94,6 +100,9 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
 
     fun forget() { shown = null }
 
+    /** Ridisegna dopo un cambio di nome o icona. */
+    fun rebuild() { shown?.let { build(it) } }
+
     private fun showValue(s: GuidedScreen) {
         label.text = if (s.prompt.isEmpty()) ui.a.getString(R.string.type_here) else ScreenReader.readable(s.prompt)
         val secret = Regex("(?i)passw|\\bpin\\b|\\bpwd\\b").containsMatchIn(s.prompt)
@@ -112,9 +121,9 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         if (s.options.isNotEmpty()) {
             val width = (if (width > 0) width else resources.displayMetrics.widthPixels) - ui.dp(24)
             val cols = when {
-                s.options.any { it.label.length > 22 } -> 1
-                width >= ui.dp(560) -> 3
-                width >= ui.dp(270) -> 2
+                s.options.any { it.label.length > (22 / k).toInt() } -> 1
+                width >= big(560) -> 3
+                width >= big(270) -> 2
                 else -> 1
             }
             for (group in s.options.chunked(cols)) {
@@ -140,20 +149,23 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
     }
 
     private fun tile(o: GuidedScreen.Option): View {
-        val badge = ui.text(o.key, 17f, ui.accent, bold = true)
-        val icon = iconFor(o.label)
+        val badge = ui.text(o.key, 17f * k, ui.accent, bold = true)
+        val own = Store.entry(o.label)
+        val icon = if (own == null || own.icon.isEmpty()) iconFor(o.label) else CHOICES.firstOrNull { it.first == own.icon }?.second ?: 0
+        val label = own?.name?.ifBlank { null } ?: ScreenReader.readable(o.label)
         val top = ui.row(badge.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
         if (icon != 0) top.addView(ImageView(ui.a).apply {
             setImageResource(icon)
             imageTintList = android.content.res.ColorStateList.valueOf(ui.muted)
-            layoutParams = ui.lp(ui.dp(24), ui.dp(24))
+            layoutParams = ui.lp(big(24), big(24))
         })
-        val name = ui.text(ScreenReader.readable(o.label), 17f, bold = true).apply { maxLines = 2; layoutParams = ui.lp(t = 6) }
+        val name = ui.text(label, 17f * k, bold = true).apply { maxLines = 2; layoutParams = ui.lp(t = 6) }
         return ui.column(top, name).apply {
             background = ui.ripple(ui.shape(ui.surface, 12, ui.line))
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
-            minimumHeight = ui.dp(80)
-            contentDescription = "${o.key}, ${ScreenReader.readable(o.label)}"
+            minimumHeight = big(80)
+            contentDescription = "${o.key}, $label"
+            setOnLongClickListener { on.edit(o); true }
             setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); on.choose(o) }
         }
     }
@@ -191,6 +203,10 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
             "util|impost|config|setup|setting" to R.drawable.ic_settings,
             "visualizz|consult|view|show" to R.drawable.ic_m_eye,
         ).map { Regex("(?i)\\b(?:" + it.first + ")") to it.second }
+        /** Icone fra cui scegliere, con il nome che finisce nell'archivio. */
+        val CHOICES = listOf("search" to R.drawable.ic_m_search, "box" to R.drawable.ic_m_box, "depot" to R.drawable.ic_m_depot, "pin" to R.drawable.ic_m_pin,
+            "move" to R.drawable.ic_m_move, "truck" to R.drawable.ic_m_truck, "inbox" to R.drawable.ic_m_inbox, "list" to R.drawable.ic_m_list,
+            "print" to R.drawable.ic_m_print, "eye" to R.drawable.ic_m_eye, "user" to R.drawable.ic_m_user, "settings" to R.drawable.ic_settings, "close" to R.drawable.ic_close, "none" to 0)
         fun iconFor(s: String): Int = ICONS.firstOrNull { it.first.containsMatchIn(s) }?.second ?: 0
     }
 }

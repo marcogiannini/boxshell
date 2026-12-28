@@ -11,8 +11,8 @@ android {
         applicationId = "com.marcosbox.boxshell"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.3.0"
+        versionCode = 9
+        versionName = "0.4.0"
     }
 
     // Firma della release: chiave nei segreti di GitHub (vedi .github/workflows/release.yml).
@@ -74,6 +74,8 @@ dependencies {
     // Nessuna libreria grafica: l'interfaccia usa le viste di Android.
     implementation("com.github.mwiede:jsch:2.28.9")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    // Lettura e disegno dei codici QR e a barre.
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
     // Nei test sul computer org.json di Android è solo un guscio vuoto.
     testImplementation("org.json:json:20250517")

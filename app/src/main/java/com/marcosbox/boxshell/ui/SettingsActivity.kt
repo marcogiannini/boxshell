@@ -14,7 +14,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import com.marcosbox.boxshell.R
 import com.marcosbox.boxshell.data.Backup
-import com.marcosbox.boxshell.data.Snippet
 import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.term.Style
 import com.marcosbox.boxshell.term.Theme
@@ -22,14 +21,13 @@ import com.marcosbox.boxshell.term.Theme
 class SettingsActivity : BaseActivity() {
     private lateinit var ui: Ui
     private lateinit var themes: LinearLayout
-    private lateinit var snippets: LinearLayout
     private lateinit var known: LinearLayout
     private lateinit var sample: TextView
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         ui = Ui(this)
-        val body = ui.page(ui.header(getString(R.string.settings)))
+        val body = ui.page(ui.titleBar(getString(R.string.settings)), ui.nav(Tab.SETTINGS))
 
         body.addView(ui.choice(R.string.app_theme, listOf(Store.THEME_DARK to getString(R.string.theme_dark), Store.THEME_LIGHT to getString(R.string.theme_light),
             Store.THEME_SYSTEM to getString(R.string.theme_system)), Store.appTheme) { if (it != Store.appTheme) { Store.appTheme = it; recreate() } })
@@ -67,6 +65,17 @@ class SettingsActivity : BaseActivity() {
         body.addView(ui.toggle(R.string.s_fullscreen, R.string.n_fullscreen, Store.fullscreen) { Store.fullscreen = it })
         body.addView(ui.toggle(R.string.s_sounds, R.string.n_sounds, Store.sounds) { Store.sounds = it; if (it) Feedback(this).play(true) })
 
+        body.addView(ui.section(R.string.warehouse))
+        body.addView(ui.toggle(R.string.s_auto_enter, R.string.n_auto_enter, Store.autoEnter) { Store.autoEnter = it })
+        body.addView(ui.toggle(R.string.s_big, R.string.n_big, Store.bigButtons) { Store.bigButtons = it })
+
+        body.addView(ui.section(R.string.qr_section))
+        body.addView(ui.note(getString(R.string.qr_note)))
+        body.addView(ui.button(getString(R.string.qr_show)) { Sharing.choose(ui) })
+        body.addView(ui.button(getString(R.string.qr_read)) {
+            @Suppress("DEPRECATION") startActivityForResult(Intent(this, ScanActivity::class.java).putExtra("qr", true), 3)
+        }.apply { layoutParams = ui.lp(t = 8) })
+
         body.addView(ui.section(R.string.security))
         lateinit var lockSwitch: android.widget.Switch
         val lockRow = ui.toggle(R.string.s_lock, R.string.n_lock, Store.lock) {
@@ -83,13 +92,6 @@ class SettingsActivity : BaseActivity() {
         body.addView(ui.button(getString(R.string.backup_restore)) {
             start(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 2)
         }.apply { layoutParams = ui.lp(t = 8) })
-
-        body.addView(ui.section(R.string.snippets))
-        body.addView(ui.note(getString(R.string.snippets_note)))
-        snippets = ui.column()
-        body.addView(snippets)
-        body.addView(ui.button(getString(R.string.add_snippet)) { editSnippet(-1) })
-        buildSnippets()
 
         body.addView(ui.section(R.string.known_hosts))
         body.addView(ui.note(getString(R.string.known_note)))
@@ -138,52 +140,6 @@ class SettingsActivity : BaseActivity() {
         sample.background = ui.shape(cur.color(Style.DEFAULT_COLOR, cur.bg), 12, ui.line)
     }
 
-    private fun entry(title: String, sub: String?, mono: Boolean, onClick: (() -> Unit)?, onDelete: () -> Unit): View {
-        val texts = ui.column(ui.oneLine(ui.text(title, 15f, mono = mono))).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        if (sub != null) texts.addView(ui.text(sub, 12f, ui.muted, mono = true))
-        return ui.row(texts, ui.icon(R.drawable.ic_close, R.string.delete, ui.muted) { onDelete() }).apply {
-            background = ui.ripple(ui.shape(ui.surface, 10, ui.line), 10)
-            setPadding(ui.dp(14), ui.dp(4), 0, ui.dp(4))
-            layoutParams = ui.lp(b = 8)
-            if (onClick != null) setOnClickListener { onClick() }
-        }
-    }
-
-    private fun buildSnippets() {
-        snippets.removeAllViews()
-        Store.snippets().forEachIndexed { i, s ->
-            val host = Store.host(s.hostId)?.title
-            val sub = listOfNotNull(s.text.lineSequence().first().takeIf { s.name.isNotBlank() }, host?.let { getString(R.string.snippet_only, it) }).joinToString("\n")
-            snippets.addView(entry(s.title, sub.ifEmpty { null }, s.name.isBlank(), { editSnippet(i) }) {
-                Store.setSnippets(Store.snippets().filterIndexed { j, _ -> j != i }); buildSnippets()
-            })
-        }
-    }
-
-    private fun editSnippet(i: Int) {
-        val old = Store.snippets().getOrNull(i)
-        var host = old?.hostId ?: ""
-        val name = ui.field(getString(R.string.snippet_name), old?.name ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        val text = ui.field(getString(R.string.snippet_text), old?.text ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, "df -h", lines = 2, mono = true)
-        val where = ui.choice(R.string.snippet_where, listOf("" to getString(R.string.snippet_all)) + Store.hosts().map { it.id to it.title }, host) { host = it }
-        dialog(R.string.add_snippet.takeIf { old == null } ?: R.string.edit, ui.column(name.view, text.view, where), R.string.save) {
-            if (text.value.isBlank()) { text.error(getString(R.string.e_snippet)); return@dialog false }
-            val s = Snippet(name.value.trim(), text.value.trim(), host)
-            Store.setSnippets(Store.snippets().toMutableList().also { if (i >= 0) it[i] = s else it.add(s) })
-            buildSnippets()
-            true
-        }
-    }
-
-    /** Finestra con un modulo: si chiude solo se [onOk] accetta i dati. */
-    private fun dialog(title: Int, form: LinearLayout, action: Int, onOk: () -> Boolean) {
-        form.setPadding(ui.dp(24), 0, ui.dp(24), 0)
-        val d = AlertDialog.Builder(this).setTitle(title).setView(android.widget.ScrollView(this).apply { addView(form) })
-            .setPositiveButton(action, null).setNegativeButton(R.string.cancel, null).create()
-        d.show()
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (onOk()) d.dismiss() }
-    }
-
     // --- backup -------------------------------------------------------------------------
 
     /** Password scelta per il file che si sta per creare. Resta solo in memoria. */
@@ -194,7 +150,7 @@ class SettingsActivity : BaseActivity() {
     private fun exportBackup() {
         val p = secret(R.string.backup_password)
         val again = secret(R.string.backup_again)
-        dialog(R.string.backup_create, ui.column(ui.note(getString(R.string.backup_warning)), p.view, again.view), R.string.continue_) {
+        ui.form(R.string.backup_create, ui.column(ui.note(getString(R.string.backup_warning)), p.view, again.view), R.string.continue_) {
             when {
                 p.value.length < 8 -> { p.error(getString(R.string.e_backup_short)); false }
                 p.value != again.value -> { again.error(getString(R.string.e_backup_match)); false }
@@ -213,6 +169,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == 3) { data?.getStringExtra("text")?.let { Sharing.import(ui, it) { recreate() } }; return }
         val uri = data?.data ?: return
         if (res != RESULT_OK) return
         if (req == 1) {
@@ -237,7 +194,7 @@ class SettingsActivity : BaseActivity() {
 
     private fun askRestore(file: ByteArray, wrong: Boolean) {
         val p = secret(if (wrong) R.string.backup_wrong else R.string.backup_password)
-        dialog(R.string.backup_restore, ui.column(p.view, ui.note(getString(R.string.backup_merge)).apply { layoutParams = ui.lp(l = 4, t = 12) }), R.string.backup_restore) {
+        ui.form(R.string.backup_restore, ui.column(p.view, ui.note(getString(R.string.backup_merge)).apply { layoutParams = ui.lp(l = 4, t = 12) }), R.string.backup_restore) {
             var r: Store.Restored? = null
             work({ r = Store.restore(org.json.JSONObject(String(Backup.open(file, p.value)))) }, { e -> if (e is Backup.WrongPassword) { askRestore(file, true); true } else false }) {
                 AlertDialog.Builder(this).setTitle(R.string.backup_restored).setMessage(getString(R.string.backup_restored_text, r?.hosts ?: 0, r?.keys ?: 0))
@@ -266,7 +223,7 @@ class SettingsActivity : BaseActivity() {
         known.removeAllViews()
         val l = Store.knownHosts()
         if (l.isEmpty()) known.addView(ui.note(getString(R.string.known_empty)))
-        for (k in l) known.addView(entry(k.host, k.type + "\n" + k.fingerprint, false, null) {
+        for (k in l) known.addView(ui.entry(k.host, k.type + "\n" + k.fingerprint, false, null) {
             ui.confirm(getString(R.string.forget_key_title, k.host), getString(R.string.forget_key_text), R.string.delete) { Store.removeKnown(k); buildKnown() }
         })
     }

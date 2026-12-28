@@ -26,6 +26,8 @@ VISTA GUIDATA
 • I menu dei gestionali a caratteri diventano pulsanti e campi
 • Tasti fisici e lettori di codici a barre continuano a funzionare
 • Suono e vibrazione dopo ogni invio, se li vuoi
+• Pulsanti grandi, nomi e icone personalizzabili, ultimi codici letti
+• Lettura dei codici con la fotocamera e invio automatico, a scelta
 
 SSH
 • Chiavi Ed25519, ECDSA e RSA, generate sul dispositivo o importate
@@ -38,6 +40,7 @@ SICUREZZA
 • Password e chiavi private cifrate con il Keystore di Android
 • Blocco con impronta o PIN
 • Backup di host e chiavi in un file protetto da password
+• Configurazione di altri dispositivi con un QR, senza password dentro
 • Nessun account, nessun tracciamento
 • Codice aperto, licenza MIT
 
@@ -70,6 +73,8 @@ GUIDED VIEW
 • Menus of text-based business applications become buttons and fields
 • Hardware keys and barcode scanners keep working
 • Optional sound and vibration after each entry
+• Large buttons, custom names and icons, recent codes
+• Camera scanning and automatic Enter, if you want them
 
 SSH
 • Ed25519, ECDSA and RSA keys, generated on the device or imported
@@ -82,6 +87,7 @@ SECURITY
 • Passwords and private keys encrypted with the Android Keystore
 • Lock with fingerprint or PIN
 • Backup of hosts and keys in a password-protected file
+• Set up other devices with a QR code, with no passwords in it
 • No account, no tracking
 • Open source, MIT license
 

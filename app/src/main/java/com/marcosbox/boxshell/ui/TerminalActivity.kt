@@ -50,7 +50,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private var shownPrompt: Prompt<*>? = null
 
     /** Vista guidata attiva: la vuole l'host e non si è scelta la vista classica. */
-    private val TermSession.guidedOn: Boolean get() = host.guided && !Store.classic
+    private val TermSession.guidedOn: Boolean get() = host.guided && !Store.classic && !split
     private val refresh = { update() }
 
     // Colori della cornice ricavati dal tema del terminale, così le barre non stonano.
@@ -86,10 +86,15 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
             more,
         )
         term = TerminalView(this, this)
+        first = term
+        second = TerminalView(this, this)
+        for (v in listOf(first, second)) v.setOnFocusChangeListener { _, has -> if (has) focusPane(v) }
+        firstPane = FrameLayout(this).apply { addView(first, FrameLayout.LayoutParams(-1, -1)); layoutParams = ui.lp(0, -1, 1f) }
+        secondPane = FrameLayout(this).apply { addView(second, FrameLayout.LayoutParams(-1, -1)); layoutParams = ui.lp(0, -1, 1f); visibility = View.GONE }
         promptLayer = FrameLayout(this).apply { visibility = View.GONE; isClickable = true }
         status = ui.row().apply { setBackgroundColor(chrome); setPadding(ui.dp(16), ui.dp(4), ui.dp(8), ui.dp(4)); visibility = View.GONE }
         val center = FrameLayout(this).apply {
-            addView(term, FrameLayout.LayoutParams(-1, -1))
+            addView(LinearLayout(this@TerminalActivity).apply { addView(firstPane); addView(secondPane) }, FrameLayout.LayoutParams(-1, -1))
             addView(promptLayer, FrameLayout.LayoutParams(-1, -1))
         }
         functionKeys = buildFunctionKeys()
@@ -117,6 +122,108 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         }
         applyFull()
         askNotifications()
+    }
+
+    // --- due sessioni affiancate ------------------------------------------------------
+
+    private lateinit var first: TerminalView
+    private lateinit var second: TerminalView
+    private lateinit var firstPane: FrameLayout
+    private lateinit var secondPane: FrameLayout
+    private var split = false
+    /** Sessione nel riquadro che non ha il fuoco. */
+    private var partner: TermSession? = null
+    private val otherView: TerminalView get() = if (term === first) second else first
+
+    private fun wide() = resources.configuration.screenWidthDp >= 600
+
+    private fun setSplit(on: Boolean) {
+        split = on
+        secondPane.visibility = if (on) View.VISIBLE else View.GONE
+        if (!on) { second.session = null; term = first; partner = null }
+        markPanes()
+        update()
+        term.requestFocus()
+    }
+
+    /** Il riquadro toccato diventa quello a cui vanno tasti, schede e menu. */
+    private fun focusPane(v: TerminalView) {
+        if (!split || v === term) return
+        val s = v.session ?: return
+        partner = term.session
+        term.ctrl = 0; term.alt = 0
+        term = v
+        modifiersChanged()
+        markPanes()
+        Sessions.current = s
+        update()
+    }
+
+    private fun markPanes() {
+        for ((pane, v) in listOf(firstPane to first, secondPane to second)) {
+            val p = if (split) ui.dp(2) else 0
+            pane.setPadding(p, p, p, p)
+            pane.setBackgroundColor(if (split && v === term) ui.accent else chrome)
+        }
+    }
+
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        if (split && !wide()) setSplit(false)
+    }
+
+    // --- codici letti ------------------------------------------------------------------
+
+    override fun scanned(code: String, confirmed: Boolean) {
+        Codes.add(code)
+        if (Store.autoEnter && !confirmed) term.press(Key.ENTER)
+    }
+
+    private fun recentCodes() {
+        val l = Codes.recent
+        AlertDialog.Builder(this).setTitle(R.string.recent_codes)
+            .setItems(l.toTypedArray()) { _, i -> term.type(l[i]); scanned(l[i], false) }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    /** Sessione di cui si sta salvando il testo. */
+    private var saving: TermSession? = null
+
+    private fun saveText(s: TermSession) {
+        saving = s
+        val name = s.host.title.replace(Regex("[^\\p{L}\\p{N}._-]+"), "-").trim('-') + java.text.SimpleDateFormat("-yyyy-MM-dd-HHmm", java.util.Locale.ROOT).format(java.util.Date()) + ".txt"
+        try {
+            @Suppress("DEPRECATION") startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, name), 2)
+        } catch (e: android.content.ActivityNotFoundException) { ui.toast(R.string.no_picker) }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (res != RESULT_OK || data == null) return
+        if (req == 1) data.getStringExtra("text")?.let { term.type(it); scanned(it, false) }
+        val uri = data.data
+        val s = saving
+        if (req == 2 && uri != null && s != null) {
+            val r = s.terminal.lineRange()
+            val text = s.terminal.text(r.first, 0, r.last, s.terminal.cols).trimEnd() + "\n"
+            Thread({
+                val ok = try { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }; true } catch (e: Exception) { false }
+                runOnUiThread { ui.toast(if (ok) R.string.saved_text else R.string.save_failed) }
+            }, "salva").start()
+        }
+    }
+
+    private fun editEntry(o: GuidedScreen.Option) {
+        val old = Store.entry(o.label)
+        val name = ui.field(getString(R.string.entry_name), old?.name ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, ScreenReader.readable(o.label))
+        var icon = old?.icon ?: ""
+        val names = resources.getStringArray(R.array.entry_icons)
+        val pick = ui.choice(R.string.entry_icon, listOf("" to getString(R.string.automatic)) + GuidedView.CHOICES.mapIndexed { i, c -> c.first to names[i] }, icon) { icon = it }
+        ui.form(R.string.entry_edit, ui.column(name.view, pick), R.string.save) {
+            Store.setEntry(o.label, Store.Entry(name.value, icon))
+            guided.rebuild()
+            true
+        }
     }
 
     // --- tutto schermo ---------------------------------------------------------------
@@ -279,6 +386,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         Sessions.unobserve(refresh)
         // Nessun disegno mentre la schermata non si vede; il testo continua ad arrivare nel terminale.
         term.session = null
+        otherView.session = null
     }
 
     override fun onWindowFocusChanged(has: Boolean) {
@@ -296,6 +404,20 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         val s = Sessions.current ?: Sessions.all.lastOrNull()?.also { Sessions.current = it }
         if (s == null) { finish(); return }
         if (term.session !== s && searchBar.visibility == View.VISIBLE) closeSearch()
+        if (split && partner === s) {
+            // La sessione scelta è già nell'altro riquadro: ci si sposta lì.
+            partner = term.session?.takeIf { it in Sessions.all }
+            term = otherView
+            markPanes()
+        }
+        if (split) {
+            partner = partner?.takeIf { it in Sessions.all && it !== s } ?: Sessions.all.lastOrNull { it !== s }
+            val p = partner
+            if (p == null) { setSplit(false); return }
+            // Una sessione alla volta per vista: prima si libera quella che la mostrava.
+            if (term.session === p) term.session = null
+            if (otherView.session !== p) otherView.session = p
+        }
         if (term.session !== s) { term.session = s; term.requestFocus() }
         buildTabs(s)
         buildStatus(s)
@@ -456,6 +578,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         override fun key(k: Key) = term.press(k)
         override fun openKeyboard() = term.showKeyboard()
         override fun back() = goBack()
+        override fun edit(o: GuidedScreen.Option) = editEntry(o)
 
         override fun choose(o: GuidedScreen.Option) {
             val s = Sessions.current ?: return
@@ -612,6 +735,10 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         if (s.host.overSsh && s.state == State.CONNECTED) item(R.string.files) { startActivity(Intent(this, FilesActivity::class.java)) }
         item(R.string.disconnect) { Sessions.remove(s) }
         item(R.string.reconnect) { s.connect() }
+        if (ScanActivity.available(this)) item(R.string.scan_code) { @Suppress("DEPRECATION") startActivityForResult(Intent(this, ScanActivity::class.java), 1) }
+        if (Codes.recent.isNotEmpty()) item(R.string.recent_codes) { recentCodes() }
+        if (split || wide() && Sessions.all.size > 1) item(if (split) R.string.split_off else R.string.split_on) { setSplit(!split) }
+        item(R.string.save_text) { saveText(s) }
         item(R.string.duplicate) { Sessions.open(s.host); update() }
         item(if (functionKeys.visibility == View.VISIBLE) R.string.hide_function_keys else R.string.show_function_keys) {
             functionKeys.visibility = if (functionKeys.visibility == View.VISIBLE) View.GONE else View.VISIBLE
@@ -626,10 +753,26 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     private fun pickSnippet() {
         val l = Store.snippets().filter { it.hostId.isEmpty() || it.hostId == Sessions.current?.host?.id }
-        if (l.isEmpty()) { startActivity(Intent(this, SettingsActivity::class.java)); ui.toast(R.string.no_snippets); return }
+        if (l.isEmpty()) { startActivity(Intent(this, CommandsActivity::class.java)); ui.toast(R.string.no_snippets); return }
         AlertDialog.Builder(this).setTitle(R.string.snippets)
-            .setItems(l.map { it.title }.toTypedArray()) { _, i -> Sessions.current?.write((l[i].text + "\n").replace('\n', '\r').toByteArray()) }
+            .setItems(l.map { it.title }.toTypedArray()) { _, i -> run(l[i]) }
             .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    /** Valori scritti l'ultima volta nei campi dei comandi. */
+    private val lastValues = HashMap<String, String>()
+
+    private fun run(s: com.marcosbox.boxshell.data.Snippet) {
+        val session = Sessions.current ?: return
+        fun send(text: String) = session.write((text + "\n").replace('\n', '\r').toByteArray())
+        if (s.fields.isEmpty()) { send(s.text); return }
+        val inputs = s.fields.associateWith { ui.field(it, lastValues[it] ?: "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, mono = true) }
+        ui.form(R.string.snippet_run, ui.column(ui.text(s.text, 14f, ui.muted, mono = true), *inputs.values.map { it.view }.toTypedArray()), R.string.run) {
+            val v = inputs.mapValues { it.value.value }
+            lastValues.putAll(v)
+            send(s.fill(v))
+            true
+        }
     }
 
     override fun paste() {

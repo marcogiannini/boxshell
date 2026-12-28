@@ -224,6 +224,26 @@ class Ui(val a: Activity) {
         f.edit.requestFocus()
     }
 
+    fun entry(title: String, sub: String?, mono: Boolean, onClick: (() -> Unit)?, onDelete: () -> Unit): View {
+        val texts = column(oneLine(text(title, 15f, mono = mono))).apply { layoutParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
+        if (sub != null) texts.addView(text(sub, 12f, muted, mono = true))
+        return row(texts, icon(R.drawable.ic_close, R.string.delete, muted) { onDelete() }).apply {
+            background = ripple(shape(surface, 10, line), 10)
+            setPadding(dp(14), dp(4), 0, dp(4))
+            layoutParams = lp(b = 8)
+            if (onClick != null) setOnClickListener { onClick() }
+        }
+    }
+
+    /** Finestra con un modulo: si chiude solo se [onOk] accetta i dati. */
+    fun form(title: Int, form: LinearLayout, action: Int, onOk: () -> Boolean) {
+        form.setPadding(dp(24), 0, dp(24), 0)
+        val d = AlertDialog.Builder(a).setTitle(title).setView(android.widget.ScrollView(a).apply { addView(form) })
+            .setPositiveButton(action, null).setNegativeButton(R.string.cancel, null).create()
+        d.show()
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (onOk()) d.dismiss() }
+    }
+
     companion object {
         /** Colori con cui distinguere gli host, per esempio produzione e prova. */
         val TAGS = intArrayOf(0xFFC2410C.toInt(), 0xFF2F6FCB.toInt(), 0xFF2E8540.toInt(), 0xFF9A6700.toInt(), 0xFFC62828.toInt(), 0xFF7A4FB5.toInt())
