@@ -65,10 +65,22 @@ def apri(azione=None, *extra):
 def lista():
     """Torna all'elenco degli host, da qualunque schermata."""
     for _ in range(5):
-        sh("shell", "am", "start", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top"); time.sleep(2)
-        if any("Search or type" in t or "No saved hosts" in t for t in testi()):
-            return
+        sh("shell", "am", "start", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top")
+        # Indietro solo se serve davvero: nella vista guidata farebbe uscire dalla sezione.
+        for _ in range(6):
+            time.sleep(1.5)
+            if any("Search or type" in t or "No saved hosts" in t for t in testi()):
+                return
         tasto(4)
+
+
+def tutto_schermo():
+    tocca("More actions"); tocca("Full screen"); time.sleep(2)
+    if "Got it" in testi():  # spiegazione che Android mostra la prima volta
+        tocca("Got it")
+    foto_n = [n for n in nodi() if n.get("content-desc") == "Exit full screen"]
+    assert foto_n, "Manca il pulsante per uscire"
+    assert limiti(foto_n[0])[1] <= 12 * DENS, "Resta una striscia vuota in alto: %s" % foto_n[0]["bounds"]
 
 
 def menu_host(nome):
@@ -278,7 +290,7 @@ def prova_esc():
 def prova_vista():
     lista(); vista("telnet://10.0.2.2:2426"); trova("Cambio operatore"); time.sleep(1)
     tocca("Magazzino", ultimo=True); trova("Sposta articolo"); time.sleep(1); foto("icone")
-    tocca("More actions"); tocca("Full screen"); time.sleep(1.5); foto("tutto-schermo")
+    tutto_schermo(); foto("tutto-schermo")
     assert not any("More actions" in t for t in testi()), "Le barre ci sono ancora"
     ok("tutto schermo, vista guidata")
     tocca("Exit full screen"); trova("More actions"); ok("uscita dal tutto schermo")
@@ -286,7 +298,7 @@ def prova_vista():
     lista(); tocca("Connected"); time.sleep(2); foto("classica")
     assert not any("Sposta articolo" == t for t in testi()), "I pulsanti ci sono ancora"
     ok("vista classica")
-    tocca("More actions"); tocca("Full screen"); time.sleep(2); foto("classica-tutto-schermo"); trova("Exit full screen"); tocca("Exit full screen")
+    tutto_schermo(); foto("classica-tutto-schermo"); tocca("Exit full screen")
     tocca("Guided view"); trova("Sposta articolo"); ok("ritorno alla vista guidata")
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
 

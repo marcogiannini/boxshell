@@ -132,7 +132,10 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         val full = Store.fullscreen
         val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         val v = window.decorView
-        v.systemUiVisibility = if (full) v.systemUiVisibility or flags else v.systemUiVisibility and flags.inv()
+        // Con LAYOUT_STABLE Android continuerebbe a riservare il posto delle barre anche quando sono nascoste.
+        val stable = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        v.systemUiVisibility = if (full) v.systemUiVisibility and stable.inv() or flags else v.systemUiVisibility and flags.inv() or stable
+        v.requestApplyInsets()
         topBar.visibility = if (full || compact) View.GONE else View.VISIBLE
         keys.visibility = if (Store.keyBar && !full) View.VISIBLE else View.GONE
         if (full) functionKeys.visibility = View.GONE
