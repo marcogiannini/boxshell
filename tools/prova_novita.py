@@ -266,6 +266,15 @@ def prova_indietro():
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
 
 
+def prova_esc():
+    lista(); vista("telnet://10.0.2.2:2426"); trova("Cambio operatore"); time.sleep(1)
+    tocca("Utility"); trova("Ristampa"); time.sleep(1); tocca("Esc"); trova("Cambio operatore"); ok("Esc sullo schermo, server senza eco")
+    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tasto(111); trova("Cambio operatore"); ok("Esc della tastiera, server senza eco")
+    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tocca("Back", ultimo=True); trova("Cambio operatore"); ok("Indietro, server senza eco")
+    time.sleep(1); tocca("Inventario"); trova("Giacenza"); time.sleep(1); tocca("F3"); trova("Cambio operatore"); ok("tasti funzione, server senza eco")
+    tocca("More actions"); tocca("Disconnect"); time.sleep(1)
+
+
 def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
@@ -284,6 +293,7 @@ def prova():
 
 
 PARTI = [
+    ("esc", prova_esc),
     ("indietro", prova_indietro),
     ("modulo dell'host: campi interi, gruppo, password", prova_1),
     ("ricerca", prova_2),

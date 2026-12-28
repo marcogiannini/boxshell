@@ -135,7 +135,14 @@ class TelnetConnection(
 
     /** Il server non fa l'eco: la riga si scrive e si corregge qui, e parte con Invio. */
     private fun edit(s: String) {
-        if (s.startsWith("\u001b")) return // frecce e tasti funzione non hanno senso in una riga
+        if (s.startsWith("\u001b")) {
+            // Esc e tasti funzione sono comandi per il programma remoto: partono subito, dopo quanto già scritto.
+            // Le frecce no, se il server è un servizio di puro testo che non parla Telnet.
+            if (!negotiated && s.length == 3 && s[2] in 'A'..'D') return
+            out((line.toString() + s).toByteArray())
+            line.setLength(0)
+            return
+        }
         for (c in s) when {
             c == '\r' || c == '\n' -> { show("\r\n"); out((line.toString() + "\r").toByteArray()); line.setLength(0) }
             c == '\u007f' || c == '\b' -> if (line.isNotEmpty()) {

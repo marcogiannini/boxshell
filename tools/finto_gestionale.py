@@ -2,6 +2,7 @@
 """Finto gestionale di magazzino via Telnet, per provare la vista guidata.
 
 Sulla porta 2424 le scelte vanno confermate con Invio, sulla 2425 basta il tasto.
+Sulla 2426 il server non fa l'eco e da un sottomenu si esce con Esc.
 Scrive in /tmp/gestionale-<porta>.log ogni dato ricevuto.
 """
 import select
@@ -46,23 +47,32 @@ class Sessione(socketserver.StreamRequestHandler):
                 self.registra(repr(seq))
                 if seq == "\x1bOR":
                     return "F3"
+                if seq == "\x1b" and self.muto():
+                    return "ESC"
                 continue
             if c == "\x7f":
                 if t:
                     t = t[:-1]
                     self.wfile.write(b"\b \b")
                 continue
-            self.wfile.write(c.encode("latin-1"))
+            if c == "\n":
+                continue  # l'Invio può arrivare come CR LF
+            if not self.muto():
+                self.wfile.write(c.encode("latin-1"))
             t += c
             if subito:
                 return t
+
+    def muto(self):
+        return self.server.server_address[1] == 2426
 
     def registra(self, s):
         with open("/tmp/gestionale-%d.log" % self.server.server_address[1], "a") as f:
             f.write(s + "\n")
 
     def handle(self):
-        self.wfile.write(bytes([255, 251, 1, 255, 251, 3]))
+        # Il server muto chiede solo il tipo di terminale e non offre l'eco.
+        self.wfile.write(bytes([255, 253, 24] if self.muto() else [255, 251, 1, 255, 251, 3]))
         subito = self.server.server_address[1] == 2425
         try:
             while True:
@@ -72,7 +82,7 @@ class Sessione(socketserver.StreamRequestHandler):
                 if s == "7":
                     while True:
                         self.schermo("UTILITY", "", "1 STAMPA ETICHETTE", "2 RISTAMPA", "", "SCELTA:")
-                        if self.campo(subito) == "0":
+                        if self.campo(subito) == ("ESC" if self.muto() else "0"):
                             break
                 if s == "6":
                     self.schermo("INVENTARIO", "", "UBICAZIONE: A-03-12", "ARTICOLO: VT-0540", "DESCRIZIONE: VITE TE 5X40 ZINCATA",
@@ -92,7 +102,7 @@ class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
 
-for porta in (2424, 2425):
+for porta in (2424, 2425, 2426):
     open("/tmp/gestionale-%d.log" % porta, "w").close()
     s = Server(("127.0.0.1", porta), Sessione)
     threading.Thread(target=s.serve_forever).start()
