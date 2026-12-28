@@ -36,7 +36,7 @@ f_guided|Vista guidata|Guided view
 n_guided|Mostra menu e richieste dei gestionali con pulsanti e campi. Quando non li riconosce resta il terminale.|Shows menus and prompts of text applications with buttons and fields. Anything else stays in the terminal.
 automatic|Automatico|Automatic
 f_back|Tasto per tornare indietro|Key to go back
-back_ask|Il gestionale non ha risposto. Con quale tasto si torna indietro?|The application did not respond. Which key goes back?
+back_ask|Con quale tasto si torna indietro?|Which key goes back?
 f_menu_enter|Invio dopo la scelta dal menu|Enter after a menu choice
 enter_auto|Solo se il programma lo aspetta|Only if the program waits for it
 enter_always|Sempre|Always

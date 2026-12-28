@@ -33,7 +33,7 @@
     <string name="n_guided">Shows menus and prompts of text applications with buttons and fields. Anything else stays in the terminal.</string>
     <string name="automatic">Automatic</string>
     <string name="f_back">Key to go back</string>
-    <string name="back_ask">The application did not respond. Which key goes back?</string>
+    <string name="back_ask">Which key goes back?</string>
     <string name="f_menu_enter">Enter after a menu choice</string>
     <string name="enter_auto">Only if the program waits for it</string>
     <string name="enter_always">Always</string>
