@@ -275,6 +275,22 @@ def prova_esc():
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
 
 
+def prova_vista():
+    lista(); vista("telnet://10.0.2.2:2426"); trova("Cambio operatore"); time.sleep(1)
+    tocca("Magazzino", ultimo=True); trova("Sposta articolo"); time.sleep(1); foto("icone")
+    tocca("More actions"); tocca("Full screen"); time.sleep(1.5); foto("tutto-schermo")
+    assert not any("More actions" in t for t in testi()), "Le barre ci sono ancora"
+    ok("tutto schermo, vista guidata")
+    tocca("Exit full screen"); trova("More actions"); ok("uscita dal tutto schermo")
+    lista(); tocca("Settings"); cerca("Guided, with buttons"); tocca("Guided, with buttons"); foto("scelta-vista"); tocca("Classic, terminal only"); time.sleep(1)
+    lista(); tocca("Connected"); time.sleep(2); foto("classica")
+    assert not any("Sposta articolo" == t for t in testi()), "I pulsanti ci sono ancora"
+    ok("vista classica")
+    tocca("More actions"); tocca("Full screen"); time.sleep(2); foto("classica-tutto-schermo"); trova("Exit full screen"); tocca("Exit full screen")
+    tocca("Guided view"); trova("Sposta articolo"); ok("ritorno alla vista guidata")
+    tocca("More actions"); tocca("Disconnect"); time.sleep(1)
+
+
 def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
@@ -293,6 +309,7 @@ def prova():
 
 
 PARTI = [
+    ("vista", prova_vista),
     ("esc", prova_esc),
     ("indietro", prova_indietro),
     ("modulo dell'host: campi interi, gruppo, password", prova_1),

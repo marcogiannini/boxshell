@@ -12,7 +12,7 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 - Ed25519, ECDSA and RSA keys, generated on the phone or imported in OpenSSH, PEM and PuTTY (`.ppk` version 2 and 3) format, with or without a passphrase.
 - Server files over SFTP: browse, download, upload, rename and delete on the connection already open.
 - Mosh, to stay connected when the signal comes and goes or you move from Wi-Fi to mobile data.
-- Guided view for text-based business applications: menus, prompts and function keys become buttons and fields. Hardware keys and barcode scanners keep working. Optionally, a sound and a vibration tell whether each entry worked.
+- Guided view for text-based business applications: menus, prompts and function keys become buttons and fields. Prefer the plain terminal? Pick the classic view in the settings. Hardware keys and barcode scanners keep working. Optionally, a sound and a vibration tell whether each entry worked.
 - Local, remote and dynamic (SOCKS5) tunnels, jump host.
 - Named snippets, for all hosts or just one, and commands to run after sign-in.
 - Backup of hosts, passwords, keys, snippets and settings in a password-protected file.

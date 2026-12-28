@@ -182,10 +182,18 @@ object Store : KnownHostsStore {
     var hideScreen: Boolean
         get() = prefs.getBoolean("nascondi", false)
         set(v) = prefs.edit().putBoolean("nascondi", v).apply()
-    /** Terminale senza le barre di sistema. */
+    /** Vista classica: solo terminale, anche negli host che userebbero la vista guidata. */
+    var classic: Boolean
+        get() = prefs.getBoolean("classica", false)
+        set(v) = prefs.edit().putBoolean("classica", v).apply()
+    /** Terminale su tutto lo schermo, senza barre né schede. */
     var fullscreen: Boolean
         get() = prefs.getBoolean("intero", false)
         set(v) = prefs.edit().putBoolean("intero", v).apply()
+    /** Già spiegato come si esce dal tutto schermo. */
+    var fullHint: Boolean
+        get() = prefs.getBoolean("intero_spiegato", false)
+        set(v) = prefs.edit().putBoolean("intero_spiegato", v).apply()
     /** Suono e vibrazione dopo l'invio nella vista guidata. */
     var sounds: Boolean
         get() = prefs.getBoolean("suoni", false)

@@ -79,6 +79,10 @@ class Sessione(socketserver.StreamRequestHandler):
                 self.schermo(*MENU)
                 s = self.campo(subito)
                 self.registra("SCELTA " + s)
+                if s == "1":
+                    self.schermo("MAGAZZINO", "", "1 SPOSTA ARTICOLO", "2 CAMBIO UBICAZIONE", "3 CAMBIO DEPOSITO", "4 RICERCA ARTICOLO",
+                                 "5 VISUALIZZA UBICAZIONE", "6 VISUALIZZA CONTENITORE", "", "SCELTA:")
+                    self.campo()
                 if s == "7":
                     while True:
                         self.schermo("UTILITY", "", "1 STAMPA ETICHETTE", "2 RISTAMPA", "", "SCELTA:")

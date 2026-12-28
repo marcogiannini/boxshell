@@ -61,7 +61,10 @@ class SettingsActivity : BaseActivity() {
         body.addView(ui.toggle(R.string.s_bell, 0, Store.bell) { Store.bell = it })
         body.addView(ui.toggle(R.string.s_backspace, R.string.n_backspace, !Store.backspaceDel) { Store.backspaceDel = !it })
 
-        body.addView(ui.toggle(R.string.s_fullscreen, 0, Store.fullscreen) { Store.fullscreen = it })
+        body.addView(ui.choice(R.string.s_view, listOf("guided" to getString(R.string.view_guided), "classic" to getString(R.string.view_classic)),
+            if (Store.classic) "classic" else "guided") { Store.classic = it == "classic" })
+        body.addView(ui.note(getString(R.string.n_view)).apply { layoutParams = ui.lp(l = 4, t = 6, b = 8) })
+        body.addView(ui.toggle(R.string.s_fullscreen, R.string.n_fullscreen, Store.fullscreen) { Store.fullscreen = it })
         body.addView(ui.toggle(R.string.s_sounds, R.string.n_sounds, Store.sounds) { Store.sounds = it; if (it) Feedback(this).play(true) })
 
         body.addView(ui.section(R.string.security))

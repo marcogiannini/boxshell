@@ -188,6 +188,14 @@
     <string name="snippet_only">Only on %1$s</string>
     <string name="e_snippet">Enter the command</string>
     <string name="s_fullscreen">Full screen terminal</string>
+    <string name="n_fullscreen">Hides the Android bars, tabs and keys. Also available from the terminal menu.</string>
+    <string name="full_enter">Full screen</string>
+    <string name="full_exit">Exit full screen</string>
+    <string name="full_hint">To exit, tap the button at the top right</string>
+    <string name="s_view">View for text applications</string>
+    <string name="view_guided">Guided, with buttons</string>
+    <string name="view_classic">Classic, terminal only</string>
+    <string name="n_view">The classic view applies to all hosts.</string>
     <string name="s_sounds">Sounds in guided view</string>
     <string name="n_sounds">After each entry, a sound and a vibration tell whether it worked or there was an error.</string>
     <string name="security">Security</string>

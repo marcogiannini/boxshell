@@ -190,7 +190,15 @@ snippet_where|Dove compare|Where it appears
 snippet_all|In tutti gli host|On all hosts
 snippet_only|Solo su %1$s|Only on %1$s
 e_snippet|Scrivi il comando|Enter the command
-s_fullscreen|Terminale a schermo intero|Full screen terminal
+s_fullscreen|Terminale a tutto schermo|Full screen terminal
+n_fullscreen|Nasconde barre di Android, schede e tasti. Si attiva anche dal menu del terminale.|Hides the Android bars, tabs and keys. Also available from the terminal menu.
+full_enter|Tutto schermo|Full screen
+full_exit|Esci da tutto schermo|Exit full screen
+full_hint|Per uscire tocca il pulsante in alto a destra|To exit, tap the button at the top right
+s_view|Vista dei gestionali|View for text applications
+view_guided|Guidata, con pulsanti|Guided, with buttons
+view_classic|Classica, solo terminale|Classic, terminal only
+n_view|La vista classica vale per tutti gli host.|The classic view applies to all hosts.
 s_sounds|Suoni nella vista guidata|Sounds in guided view
 n_sounds|Dopo ogni invio un suono e una vibrazione dicono se è andata bene o se c’è un errore.|After each entry, a sound and a vibration tell whether it worked or there was an error.
 security|Sicurezza|Security
