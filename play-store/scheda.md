@@ -20,6 +20,7 @@ TERMINALE
 • Più sessioni in schede, che restano aperte in background
 • Riconnessione automatica se cade la linea
 • Barra con Esc, Tab, Ctrl, Alt e frecce; zoom con due dita e selezione del testo
+• Shell locale di Android, senza rete e senza root
 
 VISTA GUIDATA
 • I menu dei gestionali a caratteri diventano pulsanti e campi
@@ -63,6 +64,7 @@ TERMINAL
 • Several sessions in tabs, kept open in the background
 • Automatic reconnection if the line drops
 • Key bar with Esc, Tab, Ctrl, Alt and arrows; pinch zoom and text selection
+• Local Android shell, with no network and no root
 
 GUIDED VIEW
 • Menus of text-based business applications become buttons and fields
