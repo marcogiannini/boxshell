@@ -395,7 +395,10 @@ def prova_magazzino():
     for t in ("While using the app", "ALLOW", "Allow"):
         if any(t.lower() == x.lower() for x in testi()):
             tocca(t); break
-    time.sleep(3); foto("fotocamera"); trova("Or use the device"); scrivi("5901234123457"); time.sleep(4)
+    time.sleep(3)
+    if any("System UI" in t for t in testi()):  # su Android 8 a volte cade la barra di stato dell'emulatore
+        tocca("Close app"); time.sleep(5)
+    foto("fotocamera"); assert not sh("shell", "logcat", "-d", "-b", "crash").count("Process: com.marcosbox"), "BoxShell è caduta"; trova("Or use the device"); scrivi("5901234123457"); time.sleep(4)
     assert "ARTICOLO 5901234123457" in server("cat /tmp/gestionale-2424.log"), "Il codice letto non è arrivato"
     ok("schermata di lettura")
     lista(); tocca("Settings"); cerca("Automatic Enter"); tocca("Automatic Enter"); cerca("Large buttons"); tocca("Large buttons"); lista()
@@ -424,7 +427,7 @@ def prova_affiancate():
         sh("shell", "input", "tap", "150", "300"); time.sleep(2); comando("riquadro-2", 30); foto("affiancate-2")
         lista(); time.sleep(2); foto("home-anteprime"); trova("Open now")
         righe = [server("cat /tmp/boxshell-prova-riquadro-%d" % i) for i in (1, 2)]; print(righe)
-        sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3); lista(); foto("home-chiara"); sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(2)
+        tocca("Settings"); cerca("Dark"); tocca("Dark"); tocca("Light"); time.sleep(3); lista(); foto("home-chiara"); tocca("Settings"); cerca("Light"); tocca("Light", ultimo=True); tocca("Dark"); time.sleep(3); lista()
         ok("due sessioni affiancate")
     finally:
         sh("shell", "wm", "size", "reset"); sh("shell", "wm", "density", "reset"); time.sleep(4)
