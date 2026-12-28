@@ -45,7 +45,12 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private lateinit var guided: GuidedView
     private lateinit var keyboardButton: View
     private lateinit var modeButton: android.widget.ImageButton
+    private lateinit var topBar: View
+    private lateinit var exitFull: View
     private var shownPrompt: Prompt<*>? = null
+
+    /** Vista guidata attiva: la vuole l'host e non si è scelta la vista classica. */
+    private val TermSession.guidedOn: Boolean get() = host.guided && !Store.classic
     private val refresh = { update() }
 
     // Colori della cornice ricavati dal tema del terminale, così le barre non stonano.
@@ -95,23 +100,47 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
             addView(ui.column(center.apply { layoutParams = ui.lp(h = 0, weight = 1f) }, status, functionKeys, keys), FrameLayout.LayoutParams(-1, -1))
             addView(guided, FrameLayout.LayoutParams(-1, -1))
             layoutParams = ui.lp(h = 0, weight = 1f)
+            exitFull = ui.icon(R.drawable.ic_full_exit, R.string.full_exit, fg) { setFull(false) }.apply {
+                background = ui.ripple(ui.shape(mix(bg, fg, 25), 24), 24)
+                alpha = 0.6f
+            }
+            addView(exitFull, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.TOP or Gravity.END).apply { setMargins(0, ui.dp(8), ui.dp(8), 0) })
         }
+        topBar = top
         searchBar = buildSearch()
         val root = ui.column(top, searchBar, work)
         root.setBackgroundColor(chrome)
         ui.setContent(root, chrome)
         root.addOnLayoutChangeListener { v, _, t, _, bottom, _, _, _, _ ->
             val small = bottom - t - v.paddingTop - v.paddingBottom < ui.dp(300)
-            if (small != compact) { compact = small; v.post { applyCompact(top) } }
+            if (small != compact) { compact = small; v.post { applyCompact() } }
         }
-        keys.visibility = if (Store.keyBar) View.VISIBLE else View.GONE
+        applyFull()
         askNotifications()
     }
 
-    private fun immersive() {
-        if (!Store.fullscreen) return
-        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    // --- tutto schermo ---------------------------------------------------------------
+
+    private fun setFull(on: Boolean) {
+        Store.fullscreen = on
+        applyFull()
+        if (on && !Store.fullHint) { Store.fullHint = true; ui.toast(R.string.full_hint) }
+    }
+
+    /** A tutto schermo spariscono le barre di Android, le schede e i tasti: resta un pulsante per tornare indietro. */
+    private fun applyFull() {
+        val full = Store.fullscreen
+        val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        val v = window.decorView
+        ui.barsHidden = full
+        // Con LAYOUT_STABLE Android continuerebbe a riservare il posto delle barre anche quando sono nascoste.
+        val stable = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        v.systemUiVisibility = if (full) v.systemUiVisibility and stable.inv() or flags else v.systemUiVisibility and flags.inv() or stable
+        v.requestApplyInsets()
+        topBar.visibility = if (full || compact) View.GONE else View.VISIBLE
+        keys.visibility = if (Store.keyBar && !full) View.VISIBLE else View.GONE
+        if (full) functionKeys.visibility = View.GONE
+        exitFull.visibility = if (full) View.VISIBLE else View.GONE
     }
 
     // --- ricerca ---------------------------------------------------------------------
@@ -196,7 +225,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     override fun entering() {
         val s = Sessions.current ?: return
-        if (!Store.sounds || !s.host.guided || s.state != State.CONNECTED) return
+        if (!Store.sounds || !s.guidedOn || s.state != State.CONNECTED) return
         lastChange = android.os.SystemClock.uptimeMillis()
         watch = Feedback.Watch(s.terminal.screenText(), lastChange)
         watched = s
@@ -222,8 +251,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private var compact = false
 
     /** Telefono in orizzontale con la tastiera aperta: lo spazio va al terminale, i tasti stanno su una riga sola. */
-    private fun applyCompact(top: View) {
-        top.visibility = if (compact) View.GONE else View.VISIBLE
+    private fun applyCompact() {
+        topBar.visibility = if (compact || Store.fullscreen) View.GONE else View.VISIBLE
         keys.orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         for (i in 0 until keys.childCount) {
             val row = keys.getChildAt(i) as LinearLayout
@@ -243,7 +272,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
     }
 
-    override fun onStart() { super.onStart(); Sessions.observe(refresh); update() }
+    override fun onStart() { super.onStart(); Sessions.observe(refresh); applyFull(); update() }
 
     override fun onStop() {
         super.onStop()
@@ -255,7 +284,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
         // La tastiera lasciata aperta dalla schermata precedente si può chiudere solo ora.
-        if (has) immersive()
+        if (has) applyFull()
         if (has && (wasMenu || shownPrompt is Prompt.HostKey)) term.postDelayed({ if (wasMenu || shownPrompt is Prompt.HostKey) term.hideKeyboard() }, 250)
     }
 
@@ -273,7 +302,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         showPrompt(s)
         updateGuided()
         // Appena collegati si può scrivere: la tastiera si apre una volta sola per sessione.
-        if (s.state == State.CONNECTED && s.prompt == null && s.host.shell && !s.host.guided && keyboardFor !== s) {
+        if (s.state == State.CONNECTED && s.prompt == null && s.host.shell && !s.guidedOn && keyboardFor !== s) {
             keyboardFor = s
             term.post { if (hasWindowFocus()) term.showKeyboard() }
         }
@@ -354,7 +383,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     private fun updateGuided() {
         val s = Sessions.current
-        val screen = if (s != null && s.host.guided && s.state == State.CONNECTED && s.prompt == null && searchBar.visibility != View.VISIBLE) s.terminal.guided() else null
+        val screen = if (s != null && s.guidedOn && s.state == State.CONNECTED && s.prompt == null && searchBar.visibility != View.VISIBLE) s.terminal.guided() else null
         // In un menu si sceglie con i pulsanti o con i tasti fisici: la tastiera coprirebbe le voci.
         val menu = screen != null && screen.options.isNotEmpty()
         if (menu && !wasMenu) term.hideKeyboard()
@@ -366,14 +395,16 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         modeButton.visibility = if (s != null && (s.host.guided || s.host.telnet)) View.VISIBLE else View.GONE
         // Nella vista guidata la tastiera si apre toccando il campo.
         keyboardButton.visibility = if (screen != null) View.GONE else View.VISIBLE
-        val on = s?.host?.guided == true
+        val on = s?.guidedOn == true
         modeButton.setImageResource(if (on) R.drawable.ic_terminal else R.drawable.ic_grid)
         modeButton.contentDescription = getString(if (on) R.string.terminal_view else R.string.guided_view)
     }
 
     private fun toggleGuided() {
         val s = Sessions.current ?: return
-        s.host.guided = !s.host.guided
+        // Da qui si cambia solo questo host; chi riaccende la vista guidata lascia anche quella classica.
+        s.host.guided = !s.guidedOn
+        if (s.host.guided) Store.classic = false
         Store.host(s.host.id)?.let { it.guided = s.host.guided; Store.putHost(it) }
         updateGuided()
     }
@@ -576,6 +607,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         fun item(label: Int, f: () -> Unit) = m.menu.add(label).setOnMenuItemClickListener { f(); true }
         item(R.string.paste) { paste() }
         item(R.string.search) { search() }
+        item(R.string.full_enter) { setFull(true) }
         item(R.string.snippets) { pickSnippet() }
         if (!s.host.telnet && s.state == State.CONNECTED) item(R.string.files) { startActivity(Intent(this, FilesActivity::class.java)) }
         item(R.string.disconnect) { Sessions.remove(s) }

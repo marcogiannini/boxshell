@@ -187,7 +187,15 @@
     <string name="snippet_all">In tutti gli host</string>
     <string name="snippet_only">Solo su %1$s</string>
     <string name="e_snippet">Scrivi il comando</string>
-    <string name="s_fullscreen">Terminale a schermo intero</string>
+    <string name="s_fullscreen">Terminale a tutto schermo</string>
+    <string name="n_fullscreen">Nasconde barre di Android, schede e tasti. Si attiva anche dal menu del terminale.</string>
+    <string name="full_enter">Tutto schermo</string>
+    <string name="full_exit">Esci da tutto schermo</string>
+    <string name="full_hint">Per uscire tocca il pulsante in alto a destra</string>
+    <string name="s_view">Vista dei gestionali</string>
+    <string name="view_guided">Guidata, con pulsanti</string>
+    <string name="view_classic">Classica, solo terminale</string>
+    <string name="n_view">La vista classica vale per tutti gli host.</string>
     <string name="s_sounds">Suoni nella vista guidata</string>
     <string name="n_sounds">Dopo ogni invio un suono e una vibrazione dicono se è andata bene o se c’è un errore.</string>
     <string name="security">Sicurezza</string>

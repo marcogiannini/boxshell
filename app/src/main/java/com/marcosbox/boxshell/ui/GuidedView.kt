@@ -174,17 +174,22 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         return card
     }
 
-    private companion object {
+    internal companion object {
+        /** Vale la prima riga che corrisponde: prima le azioni, poi le cose su cui si agisce. */
         val ICONS = listOf(
+            "esci|uscire|uscita$|fine|exit|quit|logout" to R.drawable.ic_close,
+            "cerca|ricerc|interrog|search|query|find" to R.drawable.ic_m_search,
+            "stamp|ristamp|print|etichett|label" to R.drawable.ic_m_print,
+            "spost|trasfer|moviment|move|transfer" to R.drawable.ic_m_move,
+            "inventar|cont[ae]\\b|contegg|count" to R.drawable.ic_m_list,
             "accett|ricev|entrat|arriv|receiv" to R.drawable.ic_m_inbox,
             "sped|consegn|ship|vettor|uscit" to R.drawable.ic_m_truck,
-            "inventar|cont[ae]\\b|contegg|count" to R.drawable.ic_m_list,
-            "magazz|giacen|stock|articol|prodott|warehouse" to R.drawable.ic_m_box,
+            "ubicaz|posizion|scaffal|location" to R.drawable.ic_m_pin,
+            "deposit|warehouse" to R.drawable.ic_m_depot,
             "operator|utent|user|login" to R.drawable.ic_m_user,
+            "magazz|giacen|stock|articol|prodott|contenitor|colli\\b|collo\\b|pallet|bancal|item" to R.drawable.ic_m_box,
             "util|impost|config|setup|setting" to R.drawable.ic_settings,
-            "stamp|print|etichett|label" to R.drawable.ic_m_print,
-            "cerca|ricerc|interrog|search|query" to R.drawable.ic_m_search,
-            "esci|uscire|fine|exit|quit|logout" to R.drawable.ic_close,
+            "visualizz|consult|view|show" to R.drawable.ic_m_eye,
         ).map { Regex("(?i)\\b(?:" + it.first + ")") to it.second }
         fun iconFor(s: String): Int = ICONS.firstOrNull { it.first.containsMatchIn(s) }?.second ?: 0
     }

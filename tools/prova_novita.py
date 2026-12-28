@@ -65,10 +65,22 @@ def apri(azione=None, *extra):
 def lista():
     """Torna all'elenco degli host, da qualunque schermata."""
     for _ in range(5):
-        sh("shell", "am", "start", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top"); time.sleep(2)
-        if any("Search or type" in t or "No saved hosts" in t for t in testi()):
-            return
+        sh("shell", "am", "start", "-n", P + "/.ui.MainActivity", "--activity-clear-top", "--activity-single-top")
+        # Indietro solo se serve davvero: nella vista guidata farebbe uscire dalla sezione.
+        for _ in range(6):
+            time.sleep(1.5)
+            if any("Search or type" in t or "No saved hosts" in t for t in testi()):
+                return
         tasto(4)
+
+
+def tutto_schermo():
+    tocca("More actions"); tocca("Full screen"); time.sleep(2)
+    if any(t.lower() == "got it" for t in testi()):  # spiegazione che Android mostra la prima volta
+        tocca("Got it")
+    foto_n = [n for n in nodi() if n.get("content-desc") == "Exit full screen"]
+    assert foto_n, "Manca il pulsante per uscire"
+    assert limiti(foto_n[0])[1] <= 12 * DENS, "Resta una striscia vuota in alto: %s" % foto_n[0]["bounds"]
 
 
 def menu_host(nome):
@@ -275,6 +287,27 @@ def prova_esc():
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
 
 
+def ricevuto(quando):
+    """Quello che il gestionale ha ricevuto: guardare le schermate non deve mandargli nulla."""
+    print("..  %s: %s" % (quando, server("tail -n 12 /tmp/gestionale-2426.log | tr '\\n' ' '")), flush=True)
+
+
+def prova_vista():
+    lista(); vista("telnet://10.0.2.2:2426"); trova("Cambio operatore"); time.sleep(1)
+    tocca("Magazzino", ultimo=True); trova("Sposta articolo"); time.sleep(1); foto("icone")
+    tutto_schermo(); foto("tutto-schermo")
+    assert not any("More actions" in t for t in testi()), "Le barre ci sono ancora"
+    ok("tutto schermo, vista guidata")
+    tocca("Exit full screen"); trova("More actions"); ok("uscita dal tutto schermo"); ricevuto("dopo uscita")
+    lista(); tocca("Settings"); cerca("Guided, with buttons"); tocca("Guided, with buttons"); foto("scelta-vista"); tocca("Classic, terminal only"); time.sleep(1)
+    lista(); tocca("Connected"); time.sleep(2); foto("classica"); ricevuto("classica")
+    assert not any("Sposta articolo" == t for t in testi()), "I pulsanti ci sono ancora"
+    ok("vista classica")
+    tutto_schermo(); foto("classica-tutto-schermo"); ricevuto("a tutto schermo"); tocca("Exit full screen"); ricevuto("uscita")
+    tocca("Guided view"); ricevuto("guidata"); trova("Sposta articolo"); ok("ritorno alla vista guidata")
+    tocca("More actions"); tocca("Disconnect"); time.sleep(1)
+
+
 def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
@@ -284,6 +317,7 @@ def prova():
             f()
         except (SystemExit, AssertionError, IndexError, ValueError) as e:
             foto("errore-" + f.__name__)
+            print("..  gestionale: " + server("tail -n 25 /tmp/gestionale-2426.log | tr '\\n' ' '"), flush=True)
             errori.append(titolo)
             print("ERRORE  [%s] %s: %s" % (titolo, type(e).__name__, e), flush=True)
             server("pkill -CONT mosh-server")
@@ -301,6 +335,7 @@ PARTI = [
     ("comandi con nome", prova_4),
     ("mosh", prova_5),
     ("scorciatoie", prova_6),
+    ("vista", prova_vista),
     ("suoni del magazzino", prova_7),
     ("backup: crea, cancella tutto, ripristina", prova_8),
     ("blocco", prova_9),

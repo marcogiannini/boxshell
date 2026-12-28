@@ -169,6 +169,9 @@ class Ui(val a: Activity) {
         return body
     }
 
+    /** Barre di Android nascoste: il loro posto non va lasciato libero. Alcune versioni lo riservano comunque. */
+    var barsHidden = false
+
     /** Disegna da bordo a bordo su tutte le versioni di Android, tenendo conto di barre, tastiera e notch. */
     fun setContent(root: View, background: Int) {
         val w = a.window
@@ -179,6 +182,7 @@ class Ui(val a: Activity) {
         w.decorView.systemUiVisibility = flags
         root.setOnApplyWindowInsetsListener { v, i ->
             var l = i.systemWindowInsetLeft; var t = i.systemWindowInsetTop; var r = i.systemWindowInsetRight; var b = i.systemWindowInsetBottom
+            if (barsHidden) { l = 0; t = 0; r = 0; if (b < dp(100)) b = 0 } // più alto è la tastiera, che va rispettata
             if (Build.VERSION.SDK_INT >= 28) i.displayCutout?.let {
                 l = maxOf(l, it.safeInsetLeft); t = maxOf(t, it.safeInsetTop); r = maxOf(r, it.safeInsetRight); b = maxOf(b, it.safeInsetBottom)
             }

@@ -8,6 +8,7 @@ Scrive in /tmp/gestionale-<porta>.log ogni dato ricevuto.
 import select
 import socketserver
 import threading
+import time
 
 MENU = ("MAGAZZINO DI PROVA", "", "1 MAGAZZINO", "2 SPEDIZIONE", "4 SPED DIRETTA", "5 ACCETTAZIONE", "6 INVENTARIO",
         "7 UTILITY", "8 CAMBIO OPERATORE", "", "SCELTA:")
@@ -29,6 +30,7 @@ class Sessione(socketserver.StreamRequestHandler):
                 if v[0] == 250:
                     while self.rfile.read(1) != b"\xf0":
                         pass
+                self.registra("COMANDO %r" % v)
                 continue
             if c != b"\0":
                 return c.decode("latin-1")
@@ -68,9 +70,10 @@ class Sessione(socketserver.StreamRequestHandler):
 
     def registra(self, s):
         with open("/tmp/gestionale-%d.log" % self.server.server_address[1], "a") as f:
-            f.write(s + "\n")
+            f.write(time.strftime("%M:%S ") + s + "\n")
 
     def handle(self):
+        self.registra("ENTRA")
         # Il server muto chiede solo il tipo di terminale e non offre l'eco.
         self.wfile.write(bytes([255, 253, 24] if self.muto() else [255, 251, 1, 255, 251, 3]))
         subito = self.server.server_address[1] == 2425
@@ -79,6 +82,10 @@ class Sessione(socketserver.StreamRequestHandler):
                 self.schermo(*MENU)
                 s = self.campo(subito)
                 self.registra("SCELTA " + s)
+                if s == "1":
+                    self.schermo("MAGAZZINO", "", "1 SPOSTA ARTICOLO", "2 CAMBIO UBICAZIONE", "3 CAMBIO DEPOSITO", "4 RICERCA ARTICOLO",
+                                 "5 VISUALIZZA UBICAZIONE", "6 VISUALIZZA CONTENITORE", "", "SCELTA:")
+                    self.campo()
                 if s == "7":
                     while True:
                         self.schermo("UTILITY", "", "1 STAMPA ETICHETTE", "2 RISTAMPA", "", "SCELTA:")
@@ -93,8 +100,8 @@ class Sessione(socketserver.StreamRequestHandler):
                     self.registra("QUANTITA " + q)
                     self.schermo("INVENTARIO", "", "ERRORE: CODICE NON TROVATO", "", "ARTICOLO:")
                     self.registra("ARTICOLO " + self.campo())
-        except (EOFError, OSError, IndexError):
-            pass
+        except (EOFError, OSError, IndexError) as e:
+            self.registra("ESCE %r" % e)
 
 
 class Server(socketserver.ThreadingTCPServer):
