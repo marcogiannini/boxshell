@@ -212,7 +212,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         if (res != RESULT_OK || data == null) return
-        if (req == 1) data.getStringExtra("text")?.let { term.type(it); scanned(it, false) }
+        if (req == 1) pendingCode = data.getStringExtra("text")
         val uri = data.data
         val s = saving
         if (req == 2 && uri != null && s != null) {
@@ -389,6 +389,14 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         if (android.os.Build.VERSION.SDK_INT < 33 || Store.askedNotifications) return
         Store.askedNotifications = true
         requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+    }
+
+    /** Codice letto con la fotocamera. Su Android 8 il risultato arriva prima di onStart, quando il terminale non ha ancora la sessione. */
+    private var pendingCode: String? = null
+
+    override fun onResume() {
+        super.onResume()
+        pendingCode?.let { pendingCode = null; term.type(it); scanned(it, false) }
     }
 
     override fun onStart() { super.onStart(); Sessions.observe(refresh); applyFull(); update() }
