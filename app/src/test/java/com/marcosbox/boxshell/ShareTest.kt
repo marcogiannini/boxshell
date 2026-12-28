@@ -1,6 +1,7 @@
 package com.marcosbox.boxshell
 
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
@@ -40,7 +41,7 @@ class ShareTest {
     }
 
     @Test fun lettura() {
-        val r = MultiFormatReader()
+        val r = MultiFormatReader().apply { setHints(mapOf(DecodeHintType.TRY_HARDER to true)) }  // come nella schermata di lettura
         val text = Share.encode(hosts, JSONObject())
         val qr = frame(MultiFormatWriter().encode(text, BarcodeFormat.QR_CODE, 480, 480), false)
         assertEquals(text, Decoder.decode(r, qr.first, qr.second, 800, 600, false))
