@@ -24,9 +24,12 @@
     <string name="clipboard_empty">There is no text to paste</string>
     <string name="search_hint">Search or type user@host</string>
     <string name="f_protocol">Protocol</string>
+    <string name="p_local">Local</string>
+    <string name="local_shell">Local shell</string>
+    <string name="n_local">The Android shell on this device, with no network. It only has BoxShell’s permissions: it is not root and cannot see other apps’ data.</string>
     <string name="telnet_warning">Telnet is not encrypted: anyone on the same network can read everything, passwords included. Use it only on trusted networks and when SSH is not available.</string>
     <string name="closed_by_server">The server closed the connection</string>
-    <string name="err_jump_telnet">%1$s uses Telnet and cannot be a jump host</string>
+    <string name="err_jump_ssh">%1$s does not use SSH and cannot be a jump host</string>
     <string name="guided_view">Guided view</string>
     <string name="terminal_view">Show the terminal</string>
     <string name="f_guided">Guided view</string>
@@ -169,7 +172,6 @@
     <string name="f_group">Group (optional)</string>
     <string name="group_open">Group %1$s, %2$d hosts, expanded</string>
     <string name="group_closed">Group %1$s, %2$d hosts, collapsed</string>
-    <string name="f_mosh">Use Mosh</string>
     <string name="n_mosh">Stays connected when you change network or the signal comes and goes. The server needs mosh installed and UDP ports 60000–61000 open.</string>
     <string name="f_auto">Connect on startup</string>
     <string name="n_auto">BoxShell opens straight to this host.</string>
@@ -294,7 +296,7 @@
     <string name="needs_answer">%1$s needs your answer</string>
     <string name="close_all">Close all</string>
     <plurals name="open_sessions">
-        <item quantity="one">%d open SSH session</item>
-        <item quantity="other">%d open SSH sessions</item>
+        <item quantity="one">%d open session</item>
+        <item quantity="other">%d open sessions</item>
     </plurals>
 </resources>

@@ -27,9 +27,12 @@ no_browser|Nessuna app può aprire il link|No app can open this link
 clipboard_empty|Non c’è testo da incollare|There is no text to paste
 search_hint|Cerca o scrivi utente@host|Search or type user@host
 f_protocol|Protocollo|Protocol
+p_local|Locale|Local
+local_shell|Shell locale|Local shell
+n_local|La shell di Android su questo dispositivo, senza rete. Ha solo i permessi di BoxShell: non è root e non vede i dati delle altre app.|The Android shell on this device, with no network. It only has BoxShell’s permissions: it is not root and cannot see other apps’ data.
 telnet_warning|Telnet non è cifrato: chi è sulla stessa rete può leggere tutto, password comprese. Usalo solo su reti fidate e quando SSH non è disponibile.|Telnet is not encrypted: anyone on the same network can read everything, passwords included. Use it only on trusted networks and when SSH is not available.
 closed_by_server|Il server ha chiuso il collegamento|The server closed the connection
-err_jump_telnet|%1$s usa Telnet e non può fare da host ponte|%1$s uses Telnet and cannot be a jump host
+err_jump_ssh|%1$s non usa SSH e non può fare da host ponte|%1$s does not use SSH and cannot be a jump host
 guided_view|Vista guidata|Guided view
 terminal_view|Mostra il terminale|Show the terminal
 f_guided|Vista guidata|Guided view
@@ -172,7 +175,6 @@ about_no_app|Nessuna app disponibile: indirizzo copiato|No app available: addres
 f_group|Gruppo (facoltativo)|Group (optional)
 group_open|Gruppo %1$s, %2$d host, aperto|Group %1$s, %2$d hosts, expanded
 group_closed|Gruppo %1$s, %2$d host, chiuso|Group %1$s, %2$d hosts, collapsed
-f_mosh|Usa Mosh|Use Mosh
 n_mosh|Resta collegato quando cambi rete o il segnale va e viene. Sul server deve esserci mosh e servono le porte UDP 60000–61000 aperte.|Stays connected when you change network or the signal comes and goes. The server needs mosh installed and UDP ports 60000–61000 open.
 f_auto|Collegati all’avvio|Connect on startup
 n_auto|Aprendo BoxShell si parte subito da questo host.|BoxShell opens straight to this host.
@@ -297,7 +299,7 @@ channel_sessions|Sessioni aperte|Open sessions
 needs_answer|%1$s aspetta una risposta|%1$s needs your answer
 close_all|Chiudi tutte|Close all
 """
-P = {"open_sessions": (("%d sessione SSH aperta", "%d sessioni SSH aperte"), ("%d open SSH session", "%d open SSH sessions"))}
+P = {"open_sessions": (("%d sessione aperta", "%d sessioni aperte"), ("%d open session", "%d open sessions"))}
 
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "res")
 rows = [l.split("|") for l in S.strip().splitlines()]

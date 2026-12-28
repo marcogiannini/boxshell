@@ -200,7 +200,8 @@ def prova_5():
     # mosh
     menu_host("Server"); tocca("Duplicate"); trova("Server (copy)")
     menu_host("Server (copy)"); tocca("Edit"); time.sleep(1); chiudi_tastiera(); campo("Name", "Mosh", pulisci=True); chiudi_tastiera()
-    cerca("Use Mosh"); tocca("Use Mosh"); cerca("Connect on startup"); tocca("Connect on startup"); foto("mosh-opzioni"); tocca("Save", ultimo=True)
+    scorri(su=False, volte=4); protocollo("SSH", "Mosh"); trova("Stays connected")
+    cerca("Connect on startup"); tocca("Connect on startup"); foto("mosh-opzioni"); tocca("Save", ultimo=True)
     trova("Mosh"); sh("shell", "am", "force-stop", P); time.sleep(2)
     apri("android.intent.action.MAIN"); time.sleep(8); foto("mosh")
     comando("mosh", 40); assert "mosh-server" in server("ps ax"), "mosh-server non è attivo"
@@ -216,6 +217,45 @@ def prova_5():
     tocca("More actions"); tocca("Disconnect"); time.sleep(3)
     assert "mosh-server" not in server("ps ax | grep -v grep | grep -v defunct"), "mosh-server è rimasto attivo"
     ok("mosh chiude anche il server")
+
+
+def protocollo(da, a):
+    """Cambia il protocollo nel modulo dell'host: sono tutti e quattro nella stessa scelta."""
+    n = [x for x in nodi() if x.get("text") == da]
+    assert n, "Il protocollo non è %s: %s" % (da, testi())
+    a1, b, c, d = limiti(n[0]); sh("shell", "input", "tap", str((a1 + c) // 2), str((b + d) // 2)); time.sleep(1.5)
+    voci = testi()
+    assert all(p in voci for p in ("SSH", "Mosh", "Telnet", "Local")), "Protocolli mancanti: %s" % voci
+    tocca(a, ultimo=True)
+
+
+def schermo_ha(testo, comando_, secondi=15):
+    """Esegue un comando nella shell locale e ne cerca il risultato con la ricerca del terminale."""
+    scrivi(comando_); tasto(66); time.sleep(1.5)
+    tocca("More actions"); tocca("Search"); scrivi(testo); time.sleep(1.5); foto("locale-" + re.sub(r"\W", "", testo))
+    trova("1/1", secondi); tocca("Close", ultimo=True); time.sleep(1)
+
+
+def prova_locale():
+    # shell locale: modulo, comandi, Ctrl+C, uscita
+    lista(); tocca("Add host"); time.sleep(1); chiudi_tastiera(); protocollo("SSH", "Local"); foto("nuovo-locale")
+    t = testi()
+    assert any("The Android shell" in x for x in t), "Manca la spiegazione: %s" % t
+    assert not any(x in t for x in ("Host or IP address", "User", "Port", "Password", "SSH key")), "Campi di troppo: %s" % t
+    tocca("Save", ultimo=True); trova("Local shell"); tocca("Local shell"); time.sleep(3); foto("locale")
+    # Il risultato cercato non compare nel comando scritto, così l'eco non inganna.
+    schermo_ha("uid=ok", "id | grep -q u0_a && echo uid=o\"\"k")
+    schermo_ha("tty=ok", "tty | grep -q /dev/pts && echo tty=o\"\"k")
+    schermo_ha("casa=ok", "cd; pwd | grep -q files/home && echo casa=o\"\"k")
+    misura = "stty size | grep -vq ^24.80 && echo misura=o\"\"k"
+    schermo_ha("misura=ok", misura)
+    scrivi("sleep 600"); tasto(66); tocca("Control"); scrivi("c"); time.sleep(1)
+    schermo_ha("vivo=ok", "echo vivo=o\"\"k"); ok("shell locale, con Ctrl+C")
+    tocca("More actions"); assert "Server files" not in testi(), "I file del server non c'entrano"; tasto(4)
+    scrivi("exit"); tasto(66); time.sleep(2); lista()
+    assert testi().count("Local shell") == 1, "La sessione è rimasta aperta: %s" % testi()
+    ok("exit chiude la scheda")
+    assert "sleep 600" not in sh("shell", "ps -A -o ARGS"), "È rimasto un processo"
 
 
 def prova_6():
@@ -335,6 +375,7 @@ PARTI = [
     ("comandi con nome", prova_4),
     ("mosh", prova_5),
     ("scorciatoie", prova_6),
+    ("shell locale", prova_locale),
     ("vista", prova_vista),
     ("suoni del magazzino", prova_7),
     ("backup: crea, cancella tutto, ripristina", prova_8),

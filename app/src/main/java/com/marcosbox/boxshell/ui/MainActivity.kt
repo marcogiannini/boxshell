@@ -19,6 +19,7 @@ import com.marcosbox.boxshell.App
 import com.marcosbox.boxshell.R
 import com.marcosbox.boxshell.data.Address
 import com.marcosbox.boxshell.data.Host
+import com.marcosbox.boxshell.data.Protocol
 import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.session.Sessions
 import com.marcosbox.boxshell.session.State
@@ -212,7 +213,7 @@ class MainActivity : BaseActivity() {
     private fun go() {
         val q = search.text.toString().trim()
         val a = Address.parse(q)
-        val h = if (a != null) Store.hosts().firstOrNull { it.telnet == a.telnet && it.user == a.user && it.host.equals(a.host, true) && it.port == a.port } ?: Host(user = a.user, host = a.host, port = a.port, telnet = a.telnet)
+        val h = if (a != null) Store.hosts().firstOrNull { !it.local && it.telnet == a.telnet && it.user == a.user && it.host.equals(a.host, true) && it.port == a.port } ?: Host(user = a.user, host = a.host, port = a.port, protocol = if (a.telnet) Protocol.TELNET else Protocol.SSH)
             else Store.hosts().filter { q.isNotEmpty() && matches(it, q) }.singleOrNull()
         if (h == null) { search.error = getString(R.string.quick_format); return }
         search.setText("")

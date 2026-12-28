@@ -18,10 +18,11 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 - Backup of hosts, passwords, keys, snippets and settings in a password-protected file.
 - Optional lock with fingerprint or PIN.
 - Telnet for routers, switches and devices without SSH: `telnet host` or `telnet host port`. It is not encrypted, and the app says so.
+- Local shell: the Android shell on the device, with no network and no root.
 
-Not included yet: a local shell.
+Each host has a Protocol: SSH, Mosh, Telnet or Local.
 
-Mosh is turned on in the host options. The server needs the `mosh` package and open UDP ports 60000–61000. Mosh only sends the screen, so there is no scrollback, and it cannot be combined with a jump host.
+Mosh is chosen as the host protocol. The server needs the `mosh` package and open UDP ports 60000–61000. Mosh only sends the screen, so there is no scrollback, and it cannot be combined with a jump host.
 
 Passwords and private keys are encrypted with an AES key held in the Android Keystore. Server keys must be accepted on first connection, and a changed key stops the connection. Backups are encrypted with AES-256-GCM and a key derived from the password (PBKDF2, 600,000 rounds). No data is collected.
 

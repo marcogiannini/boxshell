@@ -3,8 +3,10 @@ package com.marcosbox.boxshell.session
 import com.marcosbox.boxshell.App
 import com.marcosbox.boxshell.R
 import com.marcosbox.boxshell.data.Host
+import com.marcosbox.boxshell.data.Protocol
 import com.marcosbox.boxshell.data.Secrets
 import com.marcosbox.boxshell.data.Store
+import com.marcosbox.boxshell.local.LocalConnection
 import com.marcosbox.boxshell.mosh.MoshConnection
 import com.marcosbox.boxshell.mosh.MoshMissingException
 import com.marcosbox.boxshell.ssh.CancelledException
@@ -90,7 +92,12 @@ class TermSession(val host: Host) {
             override fun closed(exitCode: Int?) { Sessions.main.post { if (e == epoch) ended(exitCode) } }
         }
         try {
-            val c: Connection = if (host.telnet) TelnetConnection(host.host, host.port, sink) else if (host.usesMosh) MoshConnection(ssh(e, sink), sink) else ssh(e, sink)
+            val c: Connection = when (host.protocol) {
+                Protocol.SSH -> ssh(e, sink)
+                Protocol.MOSH -> MoshConnection(ssh(e, sink), sink)
+                Protocol.TELNET -> TelnetConnection(host.host, host.port, sink)
+                Protocol.LOCAL -> LocalConnection(App.instance, sink)
+            }
             conn = c
             if (e != epoch) { c.disconnect(); return }
             c.connect(terminal.cols, terminal.rows)
@@ -110,17 +117,17 @@ class TermSession(val host: Host) {
         } catch (x: CancelledException) {
             Sessions.main.post { if (e == epoch) close(App.instance.getString(R.string.cancelled)) }
         } catch (x: Throwable) {
-            Sessions.main.post { if (e == epoch) { if (connectedOnce && isNetwork(x)) lost(Errors.explain(x)) else close(Errors.explain(x)) } }
+            Sessions.main.post { if (e == epoch) { if (connectedOnce && !host.local && isNetwork(x)) lost(Errors.explain(x)) else close(Errors.explain(x)) } }
         }
     }
 
     private fun ssh(e: Int, sink: SshConnection.Sink): SshConnection {
         val jump = Store.host(host.jumpId)?.takeIf { it.id != host.id }
         // Mosh parla direttamente con il server via UDP: attraverso un altro host non può passare.
-        if (jump != null && host.usesMosh) throw IllegalStateException(App.instance.getString(R.string.err_jump_mosh))
-        if (jump?.telnet == true) throw IllegalStateException(App.instance.getString(R.string.err_jump_telnet, jump.title))
+        if (jump != null && host.mosh) throw IllegalStateException(App.instance.getString(R.string.err_jump_mosh))
+        if (jump?.overSsh == false) throw IllegalStateException(App.instance.getString(R.string.err_jump_ssh, jump.title))
         val cfg = SshConfig(target(host, typedPassword), jump?.let { target(it, null) }, host.forwards,
-            host.compression, host.agentForwarding, shell = host.shell && !host.usesMosh)
+            host.compression, host.agentForwarding, shell = host.shell && !host.mosh)
         return SshConnection(cfg, Store, Asker(e), sink)
     }
 
@@ -175,7 +182,7 @@ class TermSession(val host: Host) {
     fun resize(cols: Int, rows: Int) {
         if (cols == terminal.cols && rows == terminal.rows) return
         terminal.resize(cols, rows)
-        if (state == State.CONNECTED || host.usesMosh) conn?.resize(terminal.cols, terminal.rows)
+        if (state == State.CONNECTED || host.mosh) conn?.resize(terminal.cols, terminal.rows)
     }
 
     private fun say(e: Int, message: String) {

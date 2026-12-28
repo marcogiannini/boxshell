@@ -45,6 +45,11 @@ android {
         }
     }
 
+    // Lo pseudo-terminale della shell locale.
+    externalNativeBuild {
+        ndkBuild { path = file("src/main/jni/Android.mk") }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -70,4 +75,6 @@ dependencies {
     implementation("com.github.mwiede:jsch:2.28.9")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     testImplementation("junit:junit:4.13.2")
+    // Nei test sul computer org.json di Android è solo un guscio vuoto.
+    testImplementation("org.json:json:20250517")
 }

@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import com.marcosbox.boxshell.R
 import com.marcosbox.boxshell.data.Address
 import com.marcosbox.boxshell.data.Host
+import com.marcosbox.boxshell.data.Protocol
 import com.marcosbox.boxshell.data.Secrets
 import com.marcosbox.boxshell.data.Store
 import com.marcosbox.boxshell.ssh.Forward
@@ -44,20 +45,22 @@ class HostActivity : BaseActivity() {
         fun submit() {
             val pasted = Address.parse(host.value)
             // Comodo se si incolla utente@host:porta nel campo dell'host.
-            if (pasted != null && pasted.telnet == h.telnet) { host.edit.setText(pasted.host); if (!pasted.telnet) user.edit.setText(pasted.user); if (pasted.port != (if (h.telnet) 23 else 22)) port.edit.setText(pasted.port.toString()) }
-            val hv = host.value.trim().removeSurrounding("[", "]")
-            val p = port.value.trim().toIntOrNull()
-            if (hv.isEmpty() || hv.any { it.isWhitespace() }) { host.error(getString(R.string.e_host)); return }
-            if (!h.telnet && user.value.isBlank()) { user.error(getString(R.string.e_user)); return }
+            if (pasted != null && !h.local && pasted.telnet == h.telnet) { host.edit.setText(pasted.host); if (!pasted.telnet) user.edit.setText(pasted.user); if (pasted.port != h.protocol.port) port.edit.setText(pasted.port.toString()) }
+            // La shell locale non ha un indirizzo: quello che era scritto nei campi nascosti non conta.
+            val hv = if (h.local) "" else host.value.trim().removeSurrounding("[", "]")
+            val p = if (h.local) h.protocol.port else port.value.trim().toIntOrNull()
+            if (!h.local && (hv.isEmpty() || hv.any { it.isWhitespace() })) { host.error(getString(R.string.e_host)); return }
+            if (h.overSsh && user.value.isBlank()) { user.error(getString(R.string.e_user)); return }
             if (p == null || p !in 1..65535) { port.error(getString(R.string.e_port)); return }
-            h.host = hv; h.user = if (h.telnet) "" else user.value.trim(); h.port = p; h.name = name.value.trim(); h.group = group.value.trim(); h.postLogin = post.value.trim()
-            if (h.telnet) {
-                // Un host Telnet non conserva impostazioni che varrebbero solo per SSH.
-                h.shell = true; h.password = ""; h.jumpId = ""; h.agentForwarding = false; h.compression = false; h.mosh = false
+            h.host = hv; h.user = if (h.overSsh) user.value.trim() else ""; h.port = p; h.name = name.value.trim(); h.group = group.value.trim(); h.postLogin = post.value.trim()
+            if (!h.overSsh) {
+                // Un host Telnet o locale non conserva impostazioni che varrebbero solo per SSH.
+                h.shell = true; h.password = ""; h.jumpId = ""; h.agentForwarding = false; h.compression = false
                 pw.edit.setText(""); forwards.clear()
             }
+            if (h.mosh) h.shell = true // la scelta dei soli tunnel è nascosta: Mosh serve a usare il terminale
             h.forwards = forwards.toList()
-            if (h.usesMosh && h.jumpId.isNotEmpty()) { ui.toast(R.string.err_jump_mosh); return }
+            if (h.mosh && h.jumpId.isNotEmpty()) { ui.toast(R.string.err_jump_mosh); return }
             if (!h.shell && forwards.isEmpty()) { ui.toast(R.string.e_no_tunnel); return }
             try {
                 if (pw.value.isNotEmpty()) h.password = Secrets.encrypt(pw.value.toByteArray()) else if (forget) h.password = ""
@@ -78,22 +81,38 @@ class HostActivity : BaseActivity() {
         port.view.layoutParams = ui.lp(ui.dp(96))
         val guidedRow = ui.toggle(R.string.f_guided, R.string.n_guided, h.guided) { h.guided = it } as LinearLayout
         val guidedSwitch = guidedRow.getChildAt(1) as android.widget.Switch
-        val warning = ui.note(getString(R.string.telnet_warning))
-        // Parti della pagina che riguardano solo SSH.
+        val about = ui.note("")
+        // Parti della pagina che valgono solo per alcuni protocolli.
         val sshOnly = ArrayList<View>()
+        val remoteOnly = ArrayList<View>()
+        lateinit var onlyTunnels: View
         fun showProtocol() {
-            for (v in sshOnly) v.visibility = if (h.telnet) View.GONE else View.VISIBLE
-            warning.visibility = if (h.telnet) View.VISIBLE else View.GONE
+            fun View.show(on: Boolean) { visibility = if (on) View.VISIBLE else View.GONE }
+            for (v in remoteOnly) v.show(!h.local)
+            for (v in sshOnly) v.show(h.overSsh)
+            onlyTunnels.show(!h.mosh)
+            val note = when (h.protocol) {
+                Protocol.SSH -> 0
+                Protocol.MOSH -> R.string.n_mosh
+                Protocol.TELNET -> R.string.telnet_warning
+                Protocol.LOCAL -> R.string.n_local
+            }
+            if (note != 0) about.text = getString(note)
+            about.show(note != 0)
         }
-        body.addView(ui.choice(R.string.f_protocol, listOf("ssh" to "SSH", "telnet" to "Telnet"), if (h.telnet) "telnet" else "ssh") {
-            h.telnet = it == "telnet"
-            guidedSwitch.isChecked = h.telnet
-            if (h.telnet && port.value == "22") port.edit.setText("23") else if (!h.telnet && port.value == "23") port.edit.setText("22")
+        body.addView(ui.choice(R.string.f_protocol, listOf(Protocol.SSH.name to "SSH", Protocol.MOSH.name to "Mosh", Protocol.TELNET.name to "Telnet",
+            Protocol.LOCAL.name to getString(R.string.p_local)), h.protocol.name) {
+            val before = h.protocol
+            h.protocol = Protocol.valueOf(it)
+            // Passando da SSH a Mosh la vista guidata resta come l'ha scelta l'utente.
+            if (h.telnet != (before == Protocol.TELNET)) guidedSwitch.isChecked = h.telnet
+            if (port.value == before.port.toString()) port.edit.setText(h.protocol.port.toString())
             showProtocol()
         })
-        body.addView(warning)
+        body.addView(about)
         body.addView(host.view)
-        body.addView(ui.row(user.view, port.view).apply { layoutParams = ui.lp(t = 12) })
+        val login = ui.row(user.view, port.view).apply { layoutParams = ui.lp(t = 12) }
+        body.addView(login)
         body.addView(name.view)
         body.addView(group.view)
         val groups = Store.groups()
@@ -117,9 +136,8 @@ class HostActivity : BaseActivity() {
 
         body.addView(ui.section(R.string.session))
         body.addView(post.view)
-        body.addView(ui.toggle(R.string.f_reconnect, R.string.n_reconnect, h.reconnect) { h.reconnect = it }.apply { layoutParams = ui.lp(t = 8) })
-        val moshRow = ui.toggle(R.string.f_mosh, R.string.n_mosh, h.mosh) { h.mosh = it }
-        body.addView(moshRow)
+        val reconnect = ui.toggle(R.string.f_reconnect, R.string.n_reconnect, h.reconnect) { h.reconnect = it }.apply { layoutParams = ui.lp(t = 8) }
+        body.addView(reconnect)
         body.addView(ui.toggle(R.string.f_auto, R.string.n_auto, auto) { auto = it })
         body.addView(guidedRow)
         body.addView(ui.choice(R.string.f_menu_enter, listOf(Host.ENTER_AUTO to getString(R.string.enter_auto), Host.ENTER_ALWAYS to getString(R.string.enter_always),
@@ -130,14 +148,16 @@ class HostActivity : BaseActivity() {
         advanced.addView(ui.toggle(R.string.f_agent, R.string.n_agent, h.agentForwarding) { h.agentForwarding = it })
 
         advanced.addView(ui.section(R.string.network))
-        val others = Store.hosts().filter { it.id != h.id && !it.telnet }
+        val others = Store.hosts().filter { it.id != h.id && it.overSsh }
         advanced.addView(ui.choice(R.string.f_jump, listOf("" to getString(R.string.jump_none)) + others.map { it.id to it.title }, h.jumpId) { h.jumpId = it })
         advanced.addView(ui.text(getString(R.string.tunnels), 14f, ui.muted).apply { layoutParams = ui.lp(l = 4, t = 16, b = 4) })
         forwardBox = ui.column()
         advanced.addView(forwardBox)
         advanced.addView(ui.button(getString(R.string.add_tunnel)) { addTunnel() })
-        advanced.addView(ui.toggle(R.string.f_only_tunnels, R.string.n_only_tunnels, !h.shell) { h.shell = !it }.apply { layoutParams = ui.lp(t = 8) })
-        sshOnly.addAll(listOf(user.view, access, advanced, moshRow))
+        onlyTunnels = ui.toggle(R.string.f_only_tunnels, R.string.n_only_tunnels, !h.shell) { h.shell = !it }.apply { layoutParams = ui.lp(t = 8) }
+        advanced.addView(onlyTunnels)
+        sshOnly.addAll(listOf(user.view, access, advanced))
+        remoteOnly.addAll(listOf(host.view, login, reconnect))
         showProtocol()
         showForwards()
         if (old == null) host.edit.requestFocus()

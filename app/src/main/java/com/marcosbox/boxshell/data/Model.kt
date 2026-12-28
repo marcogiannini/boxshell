@@ -1,10 +1,22 @@
 package com.marcosbox.boxshell.data
 
+import com.marcosbox.boxshell.App
+import com.marcosbox.boxshell.R
 import com.marcosbox.boxshell.ssh.Forward
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Un server salvato. */
+/** Come ci si collega a un host. */
+enum class Protocol(val port: Int) {
+    SSH(22),
+    /** Accesso via SSH, poi il terminale passa su UDP. */
+    MOSH(22),
+    TELNET(23),
+    /** La shell di Android su questo dispositivo: niente rete, indirizzo o accesso. */
+    LOCAL(22),
+}
+
+/** Un host salvato: un server oppure la shell di questo dispositivo. */
 class Host(
     val id: String = java.util.UUID.randomUUID().toString(),
     var name: String = "",
@@ -24,27 +36,31 @@ class Host(
     var reconnect: Boolean = true,
     var forwards: List<Forward> = emptyList(),
     var lastUsed: Long = 0,
-    var telnet: Boolean = false,
+    var protocol: Protocol = Protocol.SSH,
     /** Mostra menu e richieste con pulsanti e campi quando li riconosce. */
-    var guided: Boolean = telnet,
+    var guided: Boolean = protocol == Protocol.TELNET,
     /** Invio dopo la scelta di una voce: [ENTER_AUTO], [ENTER_ALWAYS] o [ENTER_NEVER]. */
     var menuEnter: String = ENTER_AUTO,
     /** Gruppo in cui compare nell'elenco, vuoto se nessuno. */
     var group: String = "",
-    /** Usa Mosh dopo l'accesso SSH. */
-    var mosh: Boolean = false,
     /** Come si torna indietro nella vista guidata: [BACK_AUTO], il nome di un tasto o il testo da scrivere. */
     var backKey: String = BACK_AUTO,
 ) {
-    val usesMosh: Boolean get() = mosh && !telnet && shell
-    val address: String get() = Address.format(user, host, port, telnet)
+    val telnet: Boolean get() = protocol == Protocol.TELNET
+    val mosh: Boolean get() = protocol == Protocol.MOSH
+    val local: Boolean get() = protocol == Protocol.LOCAL
+    /** Ha una connessione SSH, che serve per file, tunnel e host ponte. */
+    val overSsh: Boolean get() = protocol == Protocol.SSH || mosh
+    val address: String get() = if (local) App.instance.getString(R.string.local_shell) else Address.format(user, host, port, telnet)
     val title: String get() = name.ifBlank { address }
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("user", user).put("host", host).put("port", port)
         .put("color", color).put("keyId", keyId).put("password", password).put("jumpId", jumpId).put("postLogin", postLogin)
         .put("compression", compression).put("agentForwarding", agentForwarding).put("shell", shell).put("reconnect", reconnect)
-        .put("lastUsed", lastUsed).put("telnet", telnet).put("guided", guided).put("menuEnter", menuEnter)
-        .put("group", group).put("mosh", mosh).put("backKey", backKey)
+        .put("lastUsed", lastUsed).put("protocol", protocol.name)
+        // Fino alla 0.2.3 il protocollo stava in questi due campi: servono a chi ripristina un backup su una versione precedente.
+        .put("telnet", telnet).put("mosh", mosh).put("guided", guided).put("menuEnter", menuEnter)
+        .put("group", group).put("backKey", backKey)
         .put("forwards", JSONArray().also { a ->
             for (f in forwards) a.put(JSONObject().put("type", f.type.name).put("listen", f.listenPort).put("host", f.destHost).put("port", f.destPort))
         })
@@ -57,7 +73,15 @@ class Host(
         const val ENTER_ALWAYS = "always"
         const val ENTER_NEVER = "never"
 
+        private fun protocol(o: JSONObject): Protocol = Protocol.entries.firstOrNull { it.name == o.optString("protocol") } ?: when {
+            o.optBoolean("telnet") -> Protocol.TELNET
+            // Con i soli tunnel Mosh non veniva usato, anche se era attivo.
+            o.optBoolean("mosh") && o.optBoolean("shell", true) -> Protocol.MOSH
+            else -> Protocol.SSH
+        }
+
         fun fromJson(o: JSONObject): Host {
+            val protocol = protocol(o)
             val fw = o.optJSONArray("forwards") ?: JSONArray()
             return Host(
                 o.getString("id"), o.optString("name"), o.optString("user"), o.optString("host"), o.optInt("port", 22),
@@ -67,9 +91,9 @@ class Host(
                 (0 until fw.length()).map { fw.getJSONObject(it) }.map {
                     Forward(Forward.Type.valueOf(it.getString("type")), it.getInt("listen"), it.optString("host"), it.optInt("port"))
                 },
-                o.optLong("lastUsed"), o.optBoolean("telnet"),
-                o.optBoolean("guided", o.optBoolean("telnet")), o.optString("menuEnter", ENTER_AUTO),
-                o.optString("group"), o.optBoolean("mosh"), o.optString("backKey", BACK_AUTO),
+                o.optLong("lastUsed"), protocol,
+                o.optBoolean("guided", protocol == Protocol.TELNET), o.optString("menuEnter", ENTER_AUTO),
+                o.optString("group"), o.optString("backKey", BACK_AUTO),
             )
         }
     }

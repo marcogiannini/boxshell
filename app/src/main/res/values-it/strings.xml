@@ -24,9 +24,12 @@
     <string name="clipboard_empty">Non c’è testo da incollare</string>
     <string name="search_hint">Cerca o scrivi utente@host</string>
     <string name="f_protocol">Protocollo</string>
+    <string name="p_local">Locale</string>
+    <string name="local_shell">Shell locale</string>
+    <string name="n_local">La shell di Android su questo dispositivo, senza rete. Ha solo i permessi di BoxShell: non è root e non vede i dati delle altre app.</string>
     <string name="telnet_warning">Telnet non è cifrato: chi è sulla stessa rete può leggere tutto, password comprese. Usalo solo su reti fidate e quando SSH non è disponibile.</string>
     <string name="closed_by_server">Il server ha chiuso il collegamento</string>
-    <string name="err_jump_telnet">%1$s usa Telnet e non può fare da host ponte</string>
+    <string name="err_jump_ssh">%1$s non usa SSH e non può fare da host ponte</string>
     <string name="guided_view">Vista guidata</string>
     <string name="terminal_view">Mostra il terminale</string>
     <string name="f_guided">Vista guidata</string>
@@ -169,7 +172,6 @@
     <string name="f_group">Gruppo (facoltativo)</string>
     <string name="group_open">Gruppo %1$s, %2$d host, aperto</string>
     <string name="group_closed">Gruppo %1$s, %2$d host, chiuso</string>
-    <string name="f_mosh">Usa Mosh</string>
     <string name="n_mosh">Resta collegato quando cambi rete o il segnale va e viene. Sul server deve esserci mosh e servono le porte UDP 60000–61000 aperte.</string>
     <string name="f_auto">Collegati all’avvio</string>
     <string name="n_auto">Aprendo BoxShell si parte subito da questo host.</string>
@@ -294,8 +296,8 @@
     <string name="needs_answer">%1$s aspetta una risposta</string>
     <string name="close_all">Chiudi tutte</string>
     <plurals name="open_sessions">
-        <item quantity="one">%d sessione SSH aperta</item>
-        <item quantity="many">%d sessioni SSH aperte</item>
-        <item quantity="other">%d sessioni SSH aperte</item>
+        <item quantity="one">%d sessione aperta</item>
+        <item quantity="many">%d sessioni aperte</item>
+        <item quantity="other">%d sessioni aperte</item>
     </plurals>
 </resources>

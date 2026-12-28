@@ -19,12 +19,13 @@ Si ispira alle funzioni di [ConnectBot](https://github.com/connectbot/connectbot
 - **Comandi rapidi** con un nome, per tutti gli host o per uno solo, e comandi da eseguire dopo l'accesso.
 - **Backup** di host, password, chiavi, comandi e impostazioni in un file protetto da password.
 - **Telnet** per router, switch e apparati che non hanno SSH: `telnet host` o `telnet host porta`. Non è cifrato, l'app lo ricorda.
+- **Shell locale**: la shell di Android sul dispositivo, senza rete e senza root.
 
-Non c'è, per ora, la shell locale.
+Il **Protocollo** di ogni host si sceglie fra SSH, Mosh, Telnet e Locale.
 
 ### Mosh
 
-Si attiva nelle opzioni dell'host. Sul server serve il pacchetto `mosh` e vanno aperte le porte UDP 60000–61000. L'accesso avviene sempre via SSH, poi il terminale passa su UDP. Mosh trasmette solo lo schermo: la cronologia non si può scorrere, e non si può usare insieme a un host ponte.
+Si sceglie come protocollo dell'host. Sul server serve il pacchetto `mosh` e vanno aperte le porte UDP 60000–61000. L'accesso avviene sempre via SSH, poi il terminale passa su UDP. Mosh trasmette solo lo schermo: la cronologia non si può scorrere, e non si può usare insieme a un host ponte.
 
 ## Sicurezza
 

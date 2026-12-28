@@ -609,7 +609,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         item(R.string.search) { search() }
         item(R.string.full_enter) { setFull(true) }
         item(R.string.snippets) { pickSnippet() }
-        if (!s.host.telnet && s.state == State.CONNECTED) item(R.string.files) { startActivity(Intent(this, FilesActivity::class.java)) }
+        if (s.host.overSsh && s.state == State.CONNECTED) item(R.string.files) { startActivity(Intent(this, FilesActivity::class.java)) }
         item(R.string.disconnect) { Sessions.remove(s) }
         item(R.string.reconnect) { s.connect() }
         item(R.string.duplicate) { Sessions.open(s.host); update() }
