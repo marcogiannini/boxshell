@@ -189,7 +189,7 @@ def prova():
         tocca("Connect to telnet://10.0.2.2:%d" % porta)
         trova("Cambio operatore"); foto("guidata-menu"); tocca("Inventario")
         trova("Giacenza"); time.sleep(2); foto("guidata-dati")
-        righe = open("/tmp/gestionale-%d.log" % porta).read().split("\n")[:-1]
+        righe = [r[6:] for r in open("/tmp/gestionale-%d.log" % porta).read().split("\n")[:-1] if " COMANDO" not in r and " ENTRA" not in r and " ESCE" not in r]
         assert righe == atteso, "Porta %d, il server ha ricevuto %s" % (porta, righe)
         scrivi("1248"); time.sleep(1); foto("guidata-valore"); trova("1248"); tocca("Enter", ultimo=True)
         trova("ERRORE"); foto("guidata-errore")
