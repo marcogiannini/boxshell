@@ -396,8 +396,10 @@ def prova_magazzino():
         if any(t.lower() == x.lower() for x in testi()):
             tocca(t); break
     time.sleep(3)
-    if any("System UI" in t for t in testi()):  # su Android 8 a volte cade la barra di stato dell'emulatore
-        tocca("Close app"); time.sleep(5)
+    for _ in range(6):  # su Android 8 a volte cade la barra di stato dell'emulatore
+        if any("System UI" in t for t in testi()):
+            print("..  System UI: " + sh("shell", "logcat", "-d", "-b", "crash")[-1500:], flush=True); tocca("Close app")
+        time.sleep(2)
     foto("fotocamera"); assert not sh("shell", "logcat", "-d", "-b", "crash").count("Process: com.marcosbox"), "BoxShell è caduta"; trova("Or use the device"); scrivi("5901234123457"); time.sleep(4)
     assert "ARTICOLO 5901234123457" in server("cat /tmp/gestionale-2424.log"), "Il codice letto non è arrivato"
     ok("schermata di lettura")
@@ -437,7 +439,10 @@ def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
     errori = []
+    solo = [x for x in os.environ.get("SOLO", "").split("|") if x]
     for titolo, f in PARTI:
+        if solo and not any(x in titolo for x in solo):
+            continue
         try:
             f()
         except (SystemExit, AssertionError, IndexError, ValueError) as e:

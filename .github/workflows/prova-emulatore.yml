@@ -3,6 +3,16 @@ name: Prova su emulatore
 # Installa l'APK su Android 8, 14 e 16, la usa contro un server SSH vero e si ferma al primo problema.
 on:
   workflow_dispatch:
+    inputs:
+      api:
+        description: Versioni di Android
+        default: "[26, 34, 36]"
+      script:
+        description: Prove
+        default: '["prova_emulatore", "prova_novita"]'
+      solo:
+        description: Solo le parti con queste parole nel titolo, separate da |
+        default: ""
   pull_request:
 
 jobs:
@@ -11,8 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 34, 36]
-        script: [prova_emulatore, prova_novita]
+        api: ${{ fromJSON(inputs.api || '[26, 34, 36]') }}
+        script: ${{ fromJSON(inputs.script || '["prova_emulatore", "prova_novita"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -40,7 +50,8 @@ jobs:
           sudo socat TCP-LISTEN:2323,bind=127.0.0.1,fork,reuseaddr EXEC:/usr/sbin/telnetd >/dev/null 2>&1 &
       - uses: reactivecircus/android-emulator-runner@v2
         env:
-          MINIATURE: ${{ matrix.api == 34 && '1' || 'errore' }}
+          SOLO: ${{ inputs.solo }}
+          MINIATURE: ${{ (matrix.api == 34 || inputs.solo) && '1' || 'errore' }}
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
