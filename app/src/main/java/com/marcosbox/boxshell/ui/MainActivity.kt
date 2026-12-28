@@ -179,7 +179,7 @@ class MainActivity : BaseActivity() {
         val texts = ui.column(
             ui.text(getString(kind), 15f, ui.onAccent, bold = true),
             ui.oneLine(ui.text(title, 24f, ui.onAccent, bold = true)),
-            ui.oneLine(ui.text(sub, 15f, ui.onAccent)),
+            ui.oneLine(ui.text(sub, 15f, ui.onAccent)).apply { if (sub == title) visibility = View.GONE },
         ).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = 12) }
         val arrow = ImageView(this).apply { setImageResource(R.drawable.ic_forward); imageTintList = ColorStateList.valueOf(ui.onAccent); layoutParams = ui.lp(ui.dp(32), ui.dp(32)) }
         return ui.row(texts, arrow).apply {
@@ -232,7 +232,7 @@ class MainActivity : BaseActivity() {
         return ui.column(text, foot).apply {
             background = ui.shape(ui.surface, 16)
             clipToOutline = true
-            foreground = ui.ripple(null, 16)
+            foreground = ui.ripple(ui.shape(0, 16, ui.line), 16)
             layoutParams = ui.lp(ui.dp(230), r = 12)
             contentDescription = s.host.title + ", " + state(s)
             setOnClickListener { Sessions.current = s; showTerminal() }

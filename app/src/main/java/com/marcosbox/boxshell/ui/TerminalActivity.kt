@@ -140,6 +140,18 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private fun setSplit(on: Boolean) {
         split = on
         secondPane.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) {
+            // I riquadri seguono l'ordine delle schede.
+            val s = Sessions.current
+            val p = Sessions.all.lastOrNull { it !== s }
+            if (p != null && Sessions.all.indexOf(p) < Sessions.all.indexOf(s)) {
+                term.ctrl = 0; term.alt = 0
+                first.session = null
+                term = second
+                partner = p
+                modifiersChanged()
+            }
+        }
         if (!on) { second.session = null; term = first; partner = null }
         markPanes()
         update()

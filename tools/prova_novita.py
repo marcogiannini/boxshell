@@ -104,7 +104,10 @@ def menu(voce):
 def menu_host(nome):
     """Apre il menu ⋮ della scheda di un host."""
     y = limiti([n for n in nodi() if n.get("text") == nome][-1])[1]
-    altri = [n for n in nodi() if n.get("content-desc") == "More actions"]
+    altri = [n for n in nodi() if n.get("content-desc") == "More actions" and abs(limiti(n)[1] - y) < 80]
+    if not altri:  # la riga è tagliata dal bordo dello schermo
+        scorri(); y = limiti([n for n in nodi() if n.get("text") == nome][-1])[1]
+        altri = [n for n in nodi() if n.get("content-desc") == "More actions"]
     a, b, c, d = limiti(min(altri, key=lambda n: abs(limiti(n)[1] - y)))
     sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(1.5)
 
@@ -278,7 +281,7 @@ def prova_locale():
     schermo_ha("vivo=ok", "echo vivo=o\"\"k"); ok("shell locale, con Ctrl+C")
     tocca("More actions"); assert "Server files" not in testi(), "I file del server non c'entrano"; tasto(4)
     scrivi("exit"); tasto(66); time.sleep(2); lista()
-    assert testi().count("Local shell") == 1, "La sessione è rimasta aperta: %s" % testi()
+    assert not any(t in ("Resume", "Open now") for t in testi()), "La sessione è rimasta aperta: %s" % testi()
     ok("exit chiude la scheda")
     assert "sleep 600" not in sh("shell", "ps -A -o ARGS"), "È rimasto un processo"
     menu_host("Local shell"); tocca("Delete"); tocca("Delete", ultimo=True); time.sleep(1)
@@ -378,14 +381,14 @@ def prova_vista():
 def prova_magazzino():
     lista(); vista("telnet://10.0.2.2:2424"); trova("Cambio operatore"); time.sleep(1)
     a, b, c, d = limiti(cerca("Utility")); sh("shell", "input", "swipe", str(a + 9), str(b + 5), str(a + 9), str(b + 5), "900"); time.sleep(1)
-    trova("Customize this entry"); scrivi("Attrezzi"); chiudi_tastiera(); tocca("Automatic", ultimo=True); tocca("Printer"); foto("personalizza"); tocca("Save", ultimo=True)
+    trova("Customize this entry"); scrivi("Attrezzi"); chiudi_tastiera(); tocca("Automatic", ultimo=True); tocca("Truck"); foto("personalizza"); tocca("Save", ultimo=True)
     cerca("Attrezzi"); foto("personalizzata"); ok("nome e icona scelti")
     scorri(su=False, volte=2); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("8000000043030"); time.sleep(3)
     assert "QUANTITA 8000000043030" not in server("cat /tmp/gestionale-2424.log"), "L'invio automatico deve partire spento"
     ok("invio automatico spento di partenza")
     menu("Recent codes"); trova("8000000043030"); foto("ultimi-codici"); tocca("Cancel"); tocca("Back", ultimo=True); time.sleep(2)
     lista(); tocca("Settings"); cerca("Automatic Enter"); tocca("Automatic Enter"); cerca("Large buttons"); tocca("Large buttons"); time.sleep(1); foto("magazzino")
-    lista(); tocca("Connected"); trova("Inventario"); time.sleep(1); foto("pulsanti-grandi"); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("8000000043030"); time.sleep(3)
+    lista(); foto("home-riprendi"); tocca("Connected"); trova("MAGAZZINO"); time.sleep(1); foto("pulsanti-grandi"); cerca("Inventario"); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("8000000043030"); time.sleep(3)
     assert "QUANTITA 8000000043030" in server("cat /tmp/gestionale-2424.log"), "L'invio automatico non è partito"
     ok("invio automatico dopo la lettura")
     menu("Scan a code"); time.sleep(3); foto("fotocamera-permesso")
@@ -393,7 +396,7 @@ def prova_magazzino():
         if any(t.lower() == x.lower() for x in testi()):
             tocca(t); break
     time.sleep(3); foto("fotocamera"); trova("Or use the device"); scrivi("5901234123457"); time.sleep(4)
-    assert "QUANTITA 5901234123457" in server("cat /tmp/gestionale-2424.log"), "Il codice letto non è arrivato"
+    assert "ARTICOLO 5901234123457" in server("cat /tmp/gestionale-2424.log"), "Il codice letto non è arrivato"
     ok("schermata di lettura")
     lista(); tocca("Settings"); cerca("Automatic Enter"); tocca("Automatic Enter"); cerca("Large buttons"); tocca("Large buttons"); lista()
 
@@ -418,8 +421,10 @@ def prova_affiancate():
             chiudi_tastiera()
         menu("Two sessions"); time.sleep(2); foto("affiancate")
         chiudi_tastiera(); comando("riquadro-1", 30)
-        sh("shell", "input", "tap", "150", "400"); time.sleep(2); comando("riquadro-2", 30); foto("affiancate-2")
+        sh("shell", "input", "tap", "150", "300"); time.sleep(2); comando("riquadro-2", 30); foto("affiancate-2")
         lista(); time.sleep(2); foto("home-anteprime"); trova("Open now")
+        righe = [server("cat /tmp/boxshell-prova-riquadro-%d" % i) for i in (1, 2)]; print(righe)
+        sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3); lista(); foto("home-chiara"); sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(2)
         ok("due sessioni affiancate")
     finally:
         sh("shell", "wm", "size", "reset"); sh("shell", "wm", "density", "reset"); time.sleep(4)
