@@ -410,7 +410,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     }
 
     private fun askBackKey(s: TermSession) {
-        val l = backKeys(this)
+        val l = backKeys(this).drop(1)
         AlertDialog.Builder(this).setTitle(R.string.back_ask)
             .setSingleChoiceItems(l.map { it.second }.toTypedArray(), l.indexOfFirst { it.first == s.host.backKey }) { d, i ->
                 d.dismiss()
@@ -626,7 +626,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 /** Modi di tornare indietro fra cui scegliere, con il loro nome. */
 internal fun backKeys(c: android.content.Context): List<Pair<String, String>> {
     val enter = c.getString(R.string.enter)
-    return listOf(Host.BACK_AUTO to c.getString(R.string.enter_auto), Key.ESC.name to "Esc") +
+    return listOf(Host.BACK_AUTO to c.getString(R.string.automatic), Key.ESC.name to "Esc") +
         listOf("F1", "F2", "F3", "F4", "F10", "F12").map { it to it } +
         listOf("0", "9", "99").map { it to "$it + $enter" } + (Key.ENTER.name to enter)
 }

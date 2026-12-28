@@ -4,6 +4,7 @@
 Sulla porta 2424 le scelte vanno confermate con Invio, sulla 2425 basta il tasto.
 Scrive in /tmp/gestionale-<porta>.log ogni dato ricevuto.
 """
+import select
 import socketserver
 import threading
 
@@ -12,6 +13,8 @@ MENU = ("MAGAZZINO DI PROVA", "", "1 MAGAZZINO", "2 SPEDIZIONE", "4 SPED DIRETTA
 
 
 class Sessione(socketserver.StreamRequestHandler):
+    rbufsize = 0  # così select vede davvero se è arrivato altro
+
     def schermo(self, *righe):
         self.wfile.write(("\x1b[2J\x1b[H" + "\r\n".join(righe)).encode())
 
@@ -38,7 +41,7 @@ class Sessione(socketserver.StreamRequestHandler):
                 return t
             if c == "\x1b":
                 seq = c
-                if self.request.recv(1, 2):  # MSG_PEEK: i tasti funzione arrivano interi
+                if select.select([self.request], [], [], 0.2)[0]:  # i tasti funzione sono tre caratteri
                     seq += self.tasto() + self.tasto()
                 self.registra(repr(seq))
                 if seq == "\x1bOR":
