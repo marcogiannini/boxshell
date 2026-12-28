@@ -32,6 +32,9 @@ enum class State { CONNECTING, CONNECTED, WAITING, CLOSED }
 /** Una scheda del terminale: tiene insieme emulatore, connessione e stato, e sopravvive alle schermate. */
 class TermSession(val host: Host) {
     val terminal = Terminal(80, 24)
+
+    /** Primo menu incontrato nella vista guidata: da lì non si torna più indietro. */
+    var mainMenu: List<com.marcosbox.boxshell.term.GuidedScreen.Option>? = null
     @Volatile var state = State.CONNECTING; private set
     /** Motivo della chiusura, da mostrare all'utente. */
     @Volatile var reason = ""; private set
@@ -63,6 +66,7 @@ class TermSession(val host: Host) {
 
     /** Da chiamare sul thread principale. */
     fun connect() {
+        mainMenu = null
         Sessions.main.removeCallbacks(retry)
         conn?.disconnect()
         val e = ++epoch

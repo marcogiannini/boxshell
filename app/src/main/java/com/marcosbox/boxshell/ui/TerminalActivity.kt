@@ -26,6 +26,7 @@ import com.marcosbox.boxshell.session.State
 import com.marcosbox.boxshell.session.TermSession
 import com.marcosbox.boxshell.term.GuidedScreen
 import com.marcosbox.boxshell.term.Key
+import com.marcosbox.boxshell.term.ScreenReader
 import com.marcosbox.boxshell.term.Keys
 import com.marcosbox.boxshell.term.Style
 
@@ -183,7 +184,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() { if (searchBar.visibility == View.VISIBLE) closeSearch() else @Suppress("DEPRECATION") super.onBackPressed() }
+    override fun onBackPressed() { if (searchBar.visibility == View.VISIBLE) closeSearch() else if (guided.visibility == View.VISIBLE && guided.canGoBack) goBack() else @Suppress("DEPRECATION") super.onBackPressed() }
 
     // --- suoni dopo l'invio ----------------------------------------------------------------
 
@@ -358,6 +359,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         val menu = screen != null && screen.options.isNotEmpty()
         if (menu && !wasMenu) term.hideKeyboard()
         wasMenu = menu
+        if (menu && s != null && s.mainMenu == null) s.mainMenu = screen!!.options
+        guided.canGoBack = screen != null && s?.mainMenu != null && s.mainMenu != screen.options
         if (screen != null) guided.show(screen) else guided.forget()
         guided.visibility = if (screen != null) View.VISIBLE else View.GONE
         modeButton.visibility = if (s != null && (s.host.guided || s.host.telnet)) View.VISIBLE else View.GONE
@@ -378,9 +381,50 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     private var wasMenu = false
     private var busyUntil = 0L
 
+    /** Torna alla schermata precedente del gestionale. */
+    private fun goBack(clean: Boolean = false) {
+        val s = Sessions.current ?: return
+        val now = android.os.SystemClock.uptimeMillis()
+        val screen = s.terminal.guided()
+        if (now < busyUntil || screen == null) return
+        busyUntil = now + 700
+        val how = if (s.host.backKey == Host.BACK_AUTO) ScreenReader.back(screen) else s.host.backKey
+        val k = Key.entries.firstOrNull { it.name == how }
+        // Quello che era già scritto si mescolerebbe alla scelta.
+        if (k == null || clean) repeat(screen.value.length) { term.press(Key.BACKSPACE) }
+        if (k != null) term.press(k) else {
+            term.type(how)
+            when (s.host.menuEnter) {
+                Host.ENTER_ALWAYS -> term.press(Key.ENTER)
+                Host.ENTER_AUTO -> term.postDelayed({
+                    val after = s.terminal.guided()
+                    if (Sessions.current === s && after != null && after == screen.copy(value = how)) term.press(Key.ENTER)
+                }, 450)
+            }
+        }
+        term.postDelayed({
+            // Nulla si è mosso: questo gestionale usa un altro tasto, e lo sa solo chi lo adopera.
+            // Il campo non conta: alcuni programmi ci scrivono il tasto che non hanno capito.
+            if (!isFinishing && Sessions.current === s && s.state == State.CONNECTED && s.terminal.guided()?.copy(value = "") == screen.copy(value = "")) askBackKey(s)
+        }, 2000)
+    }
+
+    private fun askBackKey(s: TermSession) {
+        val l = backKeys(this).drop(1)
+        AlertDialog.Builder(this).setTitle(R.string.back_ask)
+            .setSingleChoiceItems(l.map { it.second }.toTypedArray(), l.indexOfFirst { it.first == s.host.backKey }) { d, i ->
+                d.dismiss()
+                s.host.backKey = l[i].first
+                Store.host(s.host.id)?.let { it.backKey = l[i].first; Store.putHost(it) }
+                busyUntil = 0
+                goBack(true)
+            }.setNegativeButton(R.string.cancel, null).show()
+    }
+
     private val guidedActions = object : GuidedView.Actions {
         override fun key(k: Key) = term.press(k)
         override fun openKeyboard() = term.showKeyboard()
+        override fun back() = goBack()
 
         override fun choose(o: GuidedScreen.Option) {
             val s = Sessions.current ?: return
@@ -577,4 +621,12 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     }
 
     override fun fontChanged(sp: Float) { Store.fontSize = sp }
+}
+
+/** Modi di tornare indietro fra cui scegliere, con il loro nome. */
+internal fun backKeys(c: android.content.Context): List<Pair<String, String>> {
+    val enter = c.getString(R.string.enter)
+    return listOf(Host.BACK_AUTO to c.getString(R.string.automatic), Key.ESC.name to "Esc") +
+        listOf("F1", "F2", "F3", "F4", "F10", "F12").map { it to it } +
+        listOf("0", "9", "99").map { it to "$it + $enter" } + (Key.ENTER.name to enter)
 }

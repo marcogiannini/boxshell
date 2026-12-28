@@ -12,7 +12,9 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <!-- Le password sono cifrate con una chiave che non lascia il telefono: un backup di sistema non sarebbe leggibile altrove. Per spostare i dati c'è il backup dell'app. -->
+    <!-- Su Android 16 il tasto indietro non arriverebbe più a onBackPressed, che serve a terminale, file e blocco. -->
     <application
+        android:enableOnBackInvokedCallback="false"
         android:name="com.marcosbox.boxshell.App"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

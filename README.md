@@ -14,7 +14,7 @@ Si ispira alle funzioni di [ConnectBot](https://github.com/connectbot/connectbot
 - **Chiavi** Ed25519, ECDSA e RSA: si generano sul telefono o si importano nei formati OpenSSH, PEM e PuTTY (`.ppk` versione 2 e 3), anche con passphrase.
 - **File del server** via SFTP: sfoglia, scarica, carica, rinomina ed elimina, sulla connessione già aperta.
 - **Mosh**, per restare collegati quando il segnale va e viene o si passa dal Wi-Fi alla rete mobile.
-- **Vista guidata** per i gestionali a caratteri: menu, richieste e tasti funzione diventano pulsanti e campi. Tasti fisici e lettori di codici a barre continuano a funzionare. A scelta, un suono e una vibrazione dicono dopo ogni invio se è andata bene.
+- **Vista guidata** per i gestionali a caratteri: menu, richieste e tasti funzione diventano pulsanti e campi, con un pulsante per tornare al menu precedente. Tasti fisici e lettori di codici a barre continuano a funzionare. A scelta, un suono e una vibrazione dicono dopo ogni invio se è andata bene.
 - **Tunnel** locali, remoti e dinamici (SOCKS5), collegamento attraverso un host ponte.
 - **Comandi rapidi** con un nome, per tutti gli host o per uno solo, e comandi da eseguire dopo l'accesso.
 - **Backup** di host, password, chiavi, comandi e impostazioni in un file protetto da password.

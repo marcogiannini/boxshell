@@ -33,6 +33,8 @@ class Host(
     var group: String = "",
     /** Usa Mosh dopo l'accesso SSH. */
     var mosh: Boolean = false,
+    /** Come si torna indietro nella vista guidata: [BACK_AUTO], il nome di un tasto o il testo da scrivere. */
+    var backKey: String = BACK_AUTO,
 ) {
     val usesMosh: Boolean get() = mosh && !telnet && shell
     val address: String get() = Address.format(user, host, port, telnet)
@@ -42,7 +44,7 @@ class Host(
         .put("color", color).put("keyId", keyId).put("password", password).put("jumpId", jumpId).put("postLogin", postLogin)
         .put("compression", compression).put("agentForwarding", agentForwarding).put("shell", shell).put("reconnect", reconnect)
         .put("lastUsed", lastUsed).put("telnet", telnet).put("guided", guided).put("menuEnter", menuEnter)
-        .put("group", group).put("mosh", mosh)
+        .put("group", group).put("mosh", mosh).put("backKey", backKey)
         .put("forwards", JSONArray().also { a ->
             for (f in forwards) a.put(JSONObject().put("type", f.type.name).put("listen", f.listenPort).put("host", f.destHost).put("port", f.destPort))
         })
@@ -50,6 +52,7 @@ class Host(
     companion object {
         const val KEY_AUTO = "auto"
         const val KEY_NONE = "none"
+        const val BACK_AUTO = "auto"
         const val ENTER_AUTO = "auto"
         const val ENTER_ALWAYS = "always"
         const val ENTER_NEVER = "never"
@@ -66,7 +69,7 @@ class Host(
                 },
                 o.optLong("lastUsed"), o.optBoolean("telnet"),
                 o.optBoolean("guided", o.optBoolean("telnet")), o.optString("menuEnter", ENTER_AUTO),
-                o.optString("group"), o.optBoolean("mosh"),
+                o.optString("group"), o.optBoolean("mosh"), o.optString("backKey", BACK_AUTO),
             )
         }
     }

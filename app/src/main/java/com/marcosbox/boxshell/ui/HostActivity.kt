@@ -124,6 +124,7 @@ class HostActivity : BaseActivity() {
         body.addView(guidedRow)
         body.addView(ui.choice(R.string.f_menu_enter, listOf(Host.ENTER_AUTO to getString(R.string.enter_auto), Host.ENTER_ALWAYS to getString(R.string.enter_always),
             Host.ENTER_NEVER to getString(R.string.enter_never)), h.menuEnter) { h.menuEnter = it })
+        body.addView(ui.choice(R.string.f_back, backKeys(this), h.backKey) { h.backKey = it })
         val advanced = ui.column(ui.toggle(R.string.f_compression, R.string.n_compression, h.compression) { h.compression = it })
         body.addView(advanced)
         advanced.addView(ui.toggle(R.string.f_agent, R.string.n_agent, h.agentForwarding) { h.agentForwarding = it })

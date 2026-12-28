@@ -4,6 +4,7 @@
 Sulla porta 2424 le scelte vanno confermate con Invio, sulla 2425 basta il tasto.
 Scrive in /tmp/gestionale-<porta>.log ogni dato ricevuto.
 """
+import select
 import socketserver
 import threading
 
@@ -12,6 +13,8 @@ MENU = ("MAGAZZINO DI PROVA", "", "1 MAGAZZINO", "2 SPEDIZIONE", "4 SPED DIRETTA
 
 
 class Sessione(socketserver.StreamRequestHandler):
+    rbufsize = 0  # così select vede davvero se è arrivato altro
+
     def schermo(self, *righe):
         self.wfile.write(("\x1b[2J\x1b[H" + "\r\n".join(righe)).encode())
 
@@ -36,6 +39,14 @@ class Sessione(socketserver.StreamRequestHandler):
             self.registra(repr(c))
             if c == "\r":
                 return t
+            if c == "\x1b":
+                seq = c
+                if select.select([self.request], [], [], 0.2)[0]:  # i tasti funzione sono tre caratteri
+                    seq += self.tasto() + self.tasto()
+                self.registra(repr(seq))
+                if seq == "\x1bOR":
+                    return "F3"
+                continue
             if c == "\x7f":
                 if t:
                     t = t[:-1]
@@ -58,10 +69,18 @@ class Sessione(socketserver.StreamRequestHandler):
                 self.schermo(*MENU)
                 s = self.campo(subito)
                 self.registra("SCELTA " + s)
+                if s == "7":
+                    while True:
+                        self.schermo("UTILITY", "", "1 STAMPA ETICHETTE", "2 RISTAMPA", "", "SCELTA:")
+                        if self.campo(subito) == "0":
+                            break
                 if s == "6":
                     self.schermo("INVENTARIO", "", "UBICAZIONE: A-03-12", "ARTICOLO: VT-0540", "DESCRIZIONE: VITE TE 5X40 ZINCATA",
                                  "GIACENZA: 1250", "", "F3=ESCI  F5=CONFERMA", "", "QUANTITA CONTATA:")
-                    self.registra("QUANTITA " + self.campo())
+                    q = self.campo()
+                    if q == "F3":
+                        continue
+                    self.registra("QUANTITA " + q)
                     self.schermo("INVENTARIO", "", "ERRORE: CODICE NON TROVATO", "", "ARTICOLO:")
                     self.registra("ARTICOLO " + self.campo())
         except (EOFError, OSError, IndexError):

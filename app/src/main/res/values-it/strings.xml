@@ -31,6 +31,9 @@
     <string name="terminal_view">Mostra il terminale</string>
     <string name="f_guided">Vista guidata</string>
     <string name="n_guided">Mostra menu e richieste dei gestionali con pulsanti e campi. Quando non li riconosce resta il terminale.</string>
+    <string name="automatic">Automatico</string>
+    <string name="f_back">Tasto per tornare indietro</string>
+    <string name="back_ask">Con quale tasto si torna indietro?</string>
     <string name="f_menu_enter">Invio dopo la scelta dal menu</string>
     <string name="enter_auto">Solo se il programma lo aspetta</string>
     <string name="enter_always">Sempre</string>
