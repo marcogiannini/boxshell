@@ -391,15 +391,15 @@ def prova_magazzino():
     lista(); foto("home-riprendi"); tocca("Connected"); trova("MAGAZZINO"); time.sleep(1); foto("pulsanti-grandi"); cerca("Inventario"); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("8000000043030"); time.sleep(3)
     assert "QUANTITA 8000000043030" in server("cat /tmp/gestionale-2424.log"), "L'invio automatico non è partito"
     ok("invio automatico dopo la lettura")
+    if sh("shell", "getprop", "ro.build.version.sdk").strip() == "26":
+        # L'immagine di Android 8 per emulatore ha un difetto: la finestra del permesso fa cadere la sua barra di sistema.
+        sh("shell", "pm", "grant", P, "android.permission.CAMERA")
     menu("Scan a code"); time.sleep(3); foto("fotocamera-permesso")
     for t in ("While using the app", "ALLOW", "Allow"):
         if any(t.lower() == x.lower() for x in testi()):
             tocca(t); break
     time.sleep(3)
-    for _ in range(6):  # su Android 8 a volte cade la barra di stato dell'emulatore
-        if any("System UI" in t for t in testi()):
-            print("..  System UI: " + sh("shell", "logcat", "-d", "-b", "crash")[-1500:], flush=True); tocca("Close app")
-        time.sleep(2)
+    time.sleep(3)
     foto("fotocamera"); assert not sh("shell", "logcat", "-d", "-b", "crash").count("Process: com.marcosbox"), "BoxShell è caduta"; trova("Or use the device"); scrivi("5901234123457"); time.sleep(4)
     assert "ARTICOLO 5901234123457" in server("cat /tmp/gestionale-2424.log"), "Il codice letto non è arrivato"
     ok("schermata di lettura")
