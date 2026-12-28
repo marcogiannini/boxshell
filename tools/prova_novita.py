@@ -247,8 +247,8 @@ def prova_locale():
     schermo_ha("uid=ok", "id | grep -q u0_a && echo uid=o\"\"k")
     schermo_ha("tty=ok", "tty | grep -q /dev/pts && echo tty=o\"\"k")
     schermo_ha("casa=ok", "cd; pwd | grep -q files/home && echo casa=o\"\"k")
-    misura = "stty size | grep -vq ^24.80 && echo misura=o\"\"k"
-    schermo_ha("misura=ok", misura)
+    # Android 8 non ha stty: le colonne si chiedono alla shell. 80 sarebbe la misura di partenza, non quella dello schermo.
+    schermo_ha("misura=ok", "[ $COLUMNS -ne 80 ] && echo misura=o\"\"k")
     scrivi("sleep 600"); tasto(66); tocca("Control"); scrivi("c"); time.sleep(1)
     schermo_ha("vivo=ok", "echo vivo=o\"\"k"); ok("shell locale, con Ctrl+C")
     tocca("More actions"); assert "Server files" not in testi(), "I file del server non c'entrano"; tasto(4)
@@ -256,6 +256,8 @@ def prova_locale():
     assert testi().count("Local shell") == 1, "La sessione è rimasta aperta: %s" % testi()
     ok("exit chiude la scheda")
     assert "sleep 600" not in sh("shell", "ps -A -o ARGS"), "È rimasto un processo"
+    menu_host("Local shell"); tocca("Delete"); tocca("Delete", ultimo=True); time.sleep(1)
+    assert "Local shell" not in testi(), "L'host non è stato eliminato"
 
 
 def prova_6():
