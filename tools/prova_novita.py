@@ -327,7 +327,6 @@ def prova():
 
 
 PARTI = [
-    ("vista", prova_vista),
     ("esc", prova_esc),
     ("indietro", prova_indietro),
     ("modulo dell'host: campi interi, gruppo, password", prova_1),
@@ -336,6 +335,7 @@ PARTI = [
     ("comandi con nome", prova_4),
     ("mosh", prova_5),
     ("scorciatoie", prova_6),
+    ("vista", prova_vista),
     ("suoni del magazzino", prova_7),
     ("backup: crea, cancella tutto, ripristina", prova_8),
     ("blocco", prova_9),
