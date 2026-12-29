@@ -106,7 +106,7 @@ def tablet():
     lista(); esatto(L["host"][3]); trova(L["menu"]); chiudi_tastiera(); scatta("tablet-menu")
     server_web(); riga("clear; ls -l; echo; df -h /; echo; uptime"); chiudi_tastiera()
     menu(L["due"]); chiudi_tastiera(); scatta("tablet-affiancate")
-    lista(); scatta("tablet-home")
+    sh("shell", "wm", "density", "270"); time.sleep(5); lista(); time.sleep(2); scatta("tablet-home")
 
 
 os.makedirs("schermate", exist_ok=True)

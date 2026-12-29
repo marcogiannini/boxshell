@@ -29,7 +29,7 @@ jobs:
           sudo useradd -m -s /bin/bash marco
           echo 'marco:prova' | sudo chpasswd
           sudo touch /home/marco/.hushlogin
-          sudo -u marco bash -c 'cd; mkdir -p logs photos www; seq 9000 > notes.txt; seq 300 > docker-compose.yml; printf "tar czf\n" > backup.sh; chmod +x backup.sh; seq 90000 > www/index.html; echo "PS1='"'"'\[\e[1;32m\]marco@server\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '"'"'" >> .bashrc'
+          sudo bash tools/casa_marco.sh
           sudo mkdir -p /run/sshd
           printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-prova.conf
           sudo service ssh restart

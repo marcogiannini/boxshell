@@ -193,7 +193,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
             "cerca|ricerc|interrog|search|query|find" to R.drawable.ic_m_search,
             "stamp|ristamp|print|etichett|label" to R.drawable.ic_m_print,
             "spost|trasfer|moviment|move|transfer" to R.drawable.ic_m_move,
-            "inventar|cont[ae]\\b|contegg|count" to R.drawable.ic_m_list,
+            "inventar|inventor|cont[ae]\\b|contegg|count" to R.drawable.ic_m_list,
             "accett|ricev|entrat|arriv|receiv" to R.drawable.ic_m_inbox,
             "sped|consegn|ship|vettor|uscit" to R.drawable.ic_m_truck,
             "ubicaz|posizion|scaffal|location" to R.drawable.ic_m_pin,
