@@ -137,7 +137,9 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         // Un codice a barre lungo si rimpicciolisce invece di andare a capo.
         val room = (field.width - field.paddingLeft - field.paddingRight) * 0.96f
         val need = measure(s.value + "▏", VALUE, bold)
-        value.textSize = if (secret && s.value.isEmpty()) 16f else if (room <= 0 || need <= room) VALUE else maxOf(VALUE * room / need, 11f / scale)
+        // In pixel: da Android 14 le misure in sp non crescono tutte in proporzione.
+        val full = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, if (secret && s.value.isEmpty()) 16f else VALUE, resources.displayMetrics)
+        value.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (room <= 0 || need <= room) full else maxOf(full * room / need, ui.fixedPx(11f)))
         value.setTextColor(if (secret && s.value.isEmpty()) ui.muted else ui.ink)
         value.text = if (secret && s.value.isEmpty()) ui.a.getString(R.string.hidden_typing) else s.value + "▏"
         field.contentDescription = "${label.text}: ${s.value}"

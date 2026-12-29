@@ -444,6 +444,9 @@ def altezza(testo):
     return d - b
 
 
+DENS_PALMARE = 240 / 160
+
+
 def prova_testo():
     """Schermo piccolo come quello di un palmare: 480x800, 320 dp di larghezza."""
     lista(); sh("shell", "wm", "size", "480x800"); sh("shell", "wm", "density", "240"); time.sleep(4)
@@ -456,6 +459,7 @@ def prova_testo():
             vista("telnet://10.0.2.2:2424"); trova("MAGAZZINO DI PROVA"); time.sleep(1); foto("testo-%s-menu" % nome)
             cerca("Spedizione"); tocca("Spedizione"); trova("SELEZIONA ORDINE"); time.sleep(1); misure[nome] = altezza("SELEZIONA ORDINE"); foto("testo-%s-ordine" % nome)
             scrivi("8000000043030"); time.sleep(1); foto("testo-%s-codice" % nome)
+            alto = altezza("8000000043030▏"); assert alto < 40 * DENS_PALMARE, "Il codice va a capo: %d" % alto
             if nome == "grandi":
                 menu("Full screen"); time.sleep(2)
                 if any(t.lower() == "got it" for t in testi()):
