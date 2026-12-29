@@ -490,6 +490,7 @@ def prova():
             f()
         except (SystemExit, AssertionError, IndexError, ValueError) as e:
             foto("errore-" + f.__name__)
+            print("..  gestionale 2424: " + server("tail -n 40 /tmp/gestionale-2424.log | tr '\\n' ' '"), flush=True)
             print("..  gestionale: " + server("tail -n 25 /tmp/gestionale-2426.log | tr '\\n' ' '"), flush=True)
             errori.append(titolo)
             print("ERRORE  [%s] %s: %s" % (titolo, type(e).__name__, e), flush=True)
