@@ -86,6 +86,14 @@ class Sessione(socketserver.StreamRequestHandler):
                     self.schermo("MAGAZZINO", "", "1 SPOSTA ARTICOLO", "2 CAMBIO UBICAZIONE", "3 CAMBIO DEPOSITO", "4 RICERCA ARTICOLO",
                                  "5 VISUALIZZA UBICAZIONE", "6 VISUALIZZA CONTENITORE", "", "SCELTA:")
                     self.campo()
+                if s == "2":
+                    self.schermo("SPEDIZIONE - PRELIEVO ORD", "", "SELEZIONA ORDINE", "", "ORDINE N:")
+                    self.campo()
+                    self.schermo("PRELIEVO ORDINI PG 1/2", "BAIA: SP", "ORDINE N: 1234", "CLI: CLIENTE DI PROVA srl",
+                                 "1 Raccordo dn 60 F.O. 1.00", "2 Valvola ovale gs dn 150.00", "3 Tubo protettore 8 120.00", "", "SCELTA:")
+                    self.campo()
+                    self.schermo("GIACENZE", "", "ART      UBIC    QTA", "VT-0540  A-03-12 1250", "VT-0541  A-03-13   80", "", "ARTICOLO:")
+                    self.campo()
                 if s == "7":
                     while True:
                         self.schermo("UTILITY", "", "1 STAMPA ETICHETTE", "2 RISTAMPA", "", "SCELTA:")

@@ -41,7 +41,7 @@ class KeysActivity : BaseActivity() {
         for (k in keys) list.addView(ui.card(
             ui.text(k.name, 17f, bold = true),
             ui.text(k.type + if (k.hasPassphrase) " · " + getString(R.string.with_passphrase) else "", 14f, ui.muted),
-            ui.text(k.fingerprint, 12f, ui.muted, mono = true).apply { layoutParams = ui.lp(t = 6) },
+            ui.text(k.fingerprint, 13f, ui.muted, mono = true).apply { layoutParams = ui.lp(t = 6) },
             ui.row(
                 ui.button(getString(R.string.copy_public)) { ui.copy(k.publicKey) }.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, r = 8) },
                 ui.icon(R.drawable.ic_share, R.string.share_public) {

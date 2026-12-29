@@ -183,6 +183,12 @@ entry_edit|Personalizza la voce|Customize this entry
 entry_name|Nome|Name
 entry_icon|Icona|Icon
 settings|Impostazioni|Settings
+text_scale|Dimensione dei caratteri|App text size
+n_text_scale|Vale per tutta l’app. Il testo del terminale si regola qui sotto.|Applies to the whole app. Terminal text has its own setting below.
+scale_1|Normali|Normal
+scale_2|Grandi|Large
+scale_3|Molto grandi|Extra large
+scale_4|Massimi|Largest
 appearance|Aspetto del terminale|Terminal appearance
 text_size|Dimensione del testo: %1$s|Text size: %1$s
 text_size_label|Dimensione del testo|Text size

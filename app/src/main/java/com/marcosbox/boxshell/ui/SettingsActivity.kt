@@ -31,8 +31,15 @@ class SettingsActivity : BaseActivity() {
 
         body.addView(ui.choice(R.string.app_theme, listOf(Store.THEME_DARK to getString(R.string.theme_dark), Store.THEME_LIGHT to getString(R.string.theme_light),
             Store.THEME_SYSTEM to getString(R.string.theme_system)), Store.appTheme) { if (it != Store.appTheme) { Store.appTheme = it; recreate() } })
+        val names = listOf(R.string.scale_1, R.string.scale_2, R.string.scale_3, R.string.scale_4)
+        body.addView(ui.choice(R.string.text_scale, Store.TEXT_SCALES.mapIndexed { i, v -> v.toString() to getString(names[i]) }, Store.textScale.toString()) {
+            if (it.toFloat() != Store.textScale) { Store.textScale = it.toFloat(); recreate() }
+        })
+        body.addView(ui.note(getString(R.string.n_text_scale)).apply { layoutParams = ui.lp(l = 4, t = 6, b = 8) })
         body.addView(ui.section(R.string.appearance))
-        sample = ui.text("marco@server:~$ ls -la\ntotale 42", Store.fontSize, mono = true).apply { setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14)) }
+        sample = ui.text("marco@server:~$ ls -la\ntotale 42", mono = true).apply {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.fixedPx(Store.fontSize))
+            setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14)) }
         body.addView(sample)
         val size = ui.text("", 14f, ui.muted).apply { layoutParams = ui.lp(l = 4, t = 12) }
         fun label() { size.text = getString(R.string.text_size, Store.fontSize.toString().removeSuffix(".0")) }
@@ -44,7 +51,7 @@ class SettingsActivity : BaseActivity() {
             contentDescription = getString(R.string.text_size_label)
             minimumHeight = ui.dp(48)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) { if (user) { Store.fontSize = 6 + p / 2f; label(); sample.textSize = Store.fontSize } }
+                override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) { if (user) { Store.fontSize = 6 + p / 2f; label(); sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.fixedPx(Store.fontSize)) } }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             })

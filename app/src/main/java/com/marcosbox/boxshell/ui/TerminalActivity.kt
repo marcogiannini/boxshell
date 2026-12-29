@@ -260,6 +260,7 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         keys.visibility = if (Store.keyBar && !full) View.VISIBLE else View.GONE
         if (full) functionKeys.visibility = View.GONE
         exitFull.visibility = if (full) View.VISIBLE else View.GONE
+        guided.cornerBusy = full
     }
 
     // --- ricerca ---------------------------------------------------------------------
@@ -689,6 +690,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
     // --- barra dei tasti ---------------------------------------------------------------
 
     private fun key(label: String, desc: String, repeat: Boolean = false, f: () -> Unit): TextView = ui.text(label, if (label.length == 1) 19f else 14f, fg).apply {
+        // I tasti hanno una larghezza fissa: più di così le scritte non ci starebbero.
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, minOf(textSize, ui.fixedPx(if (label.length == 1) 22f else 16f)))
         gravity = Gravity.CENTER
         contentDescription = desc
         background = ui.ripple(null, 6)

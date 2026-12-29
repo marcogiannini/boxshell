@@ -9,17 +9,20 @@ import android.view.View
 import android.view.WindowManager
 import com.marcosbox.boxshell.data.Store
 
-/** Applica il tema dell'app prima che le risorse vengano lette, e tiene chiusa la schermata finché l'app è bloccata. */
+/** Applica il tema e la dimensione dei caratteri dell'app prima che le risorse vengano lette, e tiene chiusa la schermata finché l'app è bloccata. */
 abstract class BaseActivity : Activity() {
     private var mode = ""
+    private var scale = 1f
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         mode = Store.appTheme
-        if (mode == Store.THEME_SYSTEM) return
+        scale = Store.textScale
         val c = Configuration()
-        c.fontScale = 0f // zero = non modificare la dimensione dei caratteri scelta nel sistema
-        c.uiMode = if (mode == Store.THEME_LIGHT) Configuration.UI_MODE_NIGHT_NO else Configuration.UI_MODE_NIGHT_YES
+        // Si aggiunge a quella scelta in Android, ma insieme non superano il doppio: oltre, le schermate non ci starebbero.
+        val system = base.resources.configuration.fontScale
+        c.fontScale = minOf(system * scale, maxOf(system, 2f))
+        if (mode != Store.THEME_SYSTEM) c.uiMode = if (mode == Store.THEME_LIGHT) Configuration.UI_MODE_NIGHT_NO else Configuration.UI_MODE_NIGHT_YES
         applyOverrideConfiguration(c)
     }
 
@@ -27,7 +30,7 @@ abstract class BaseActivity : Activity() {
         super.onStart()
         Lock.started()
         applySecurity()
-        if (mode != Store.appTheme) recreate()
+        if (mode != Store.appTheme || scale != Store.textScale) recreate()
     }
 
     override fun onResume() {

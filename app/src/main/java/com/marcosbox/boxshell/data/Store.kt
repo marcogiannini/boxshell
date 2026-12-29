@@ -100,9 +100,9 @@ object Store : KnownHostsStore {
 
     // --- backup ---
 
-    private val PREFS = listOf("tema", "tema-app", "testo", "schermo", "attivo", "campanello", "tasti", "backspace", "intero", "suoni", "avvio", "classica", "invio_lettura", "pulsanti_grandi", "voci")
+    private val PREFS = listOf("tema", "tema-app", "testo", "schermo", "attivo", "campanello", "tasti", "backspace", "intero", "suoni", "avvio", "classica", "invio_lettura", "pulsanti_grandi", "voci", "caratteri")
     /** Impostazioni che passano a un altro dispositivo con il QR. */
-    private val SHARED = listOf("classica", "intero", "suoni", "invio_lettura", "pulsanti_grandi", "tasti", "voci")
+    private val SHARED = listOf("classica", "intero", "suoni", "invio_lettura", "pulsanti_grandi", "tasti", "voci", "caratteri")
 
     /** Tutto l'archivio con password e chiavi in chiaro: va solo dentro un file cifrato. */
     @Synchronized
@@ -166,6 +166,7 @@ object Store : KnownHostsStore {
         for (k in c.settings.keys()) if (k in SHARED) when (val v = c.settings.get(k)) {
             is Boolean -> if (k != "voci") e.putBoolean(k, v)
             is String -> if (k == "voci") e.putString(k, v)
+            is Number -> if (k == "caratteri") e.putFloat(k, v.toFloat())
         }
         e.apply()
     }
@@ -193,7 +194,12 @@ object Store : KnownHostsStore {
     var appTheme: String
         get() = prefs.getString("tema-app", null) ?: THEME_DARK
         set(v) = prefs.edit().putString("tema-app", v).apply()
-    /** Dimensione del testo in sp. */
+    /** Ingrandimento di tutti i testi dell'app, tranne quello del terminale che ha la sua misura. */
+    val TEXT_SCALES = listOf(1f, 1.15f, 1.3f, 1.5f)
+    var textScale: Float
+        get() { val v = prefs.getFloat("caratteri", 1.15f); return TEXT_SCALES.minByOrNull { Math.abs(it - v) }!! }
+        set(v) = prefs.edit().putFloat("caratteri", v).apply()
+    /** Dimensione del testo del terminale in sp. */
     var fontSize: Float
         get() = prefs.getFloat("testo", 13f)
         set(v) = prefs.edit().putFloat("testo", v).apply()

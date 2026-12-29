@@ -180,6 +180,12 @@
     <string name="entry_name">Nome</string>
     <string name="entry_icon">Icona</string>
     <string name="settings">Impostazioni</string>
+    <string name="text_scale">Dimensione dei caratteri</string>
+    <string name="n_text_scale">Vale per tutta l’app. Il testo del terminale si regola qui sotto.</string>
+    <string name="scale_1">Normali</string>
+    <string name="scale_2">Grandi</string>
+    <string name="scale_3">Molto grandi</string>
+    <string name="scale_4">Massimi</string>
     <string name="appearance">Aspetto del terminale</string>
     <string name="text_size">Dimensione del testo: %1$s</string>
     <string name="text_size_label">Dimensione del testo</string>

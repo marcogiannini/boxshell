@@ -24,6 +24,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import com.marcosbox.boxshell.App
 import com.marcosbox.boxshell.R
 
 /** Mattoni dell'interfaccia: viste native, nessuna libreria grafica da caricare. */
@@ -53,6 +54,9 @@ class Ui(val a: Activity) {
         setTextColor(color)
         typeface = if (mono) Typeface.MONOSPACE else if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
     }
+
+    /** Misura in pixel del testo del terminale: segue Android, non l'ingrandimento dell'app, così le colonne non cambiano. */
+    fun fixedPx(sp: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, App.instance.resources.displayMetrics)
 
     fun oneLine(t: TextView): TextView = t.apply { setSingleLine(true); ellipsize = TextUtils.TruncateAt.END }
 
@@ -226,7 +230,7 @@ class Ui(val a: Activity) {
 
     fun entry(title: String, sub: String?, mono: Boolean, onClick: (() -> Unit)?, onDelete: () -> Unit): View {
         val texts = column(oneLine(text(title, 15f, mono = mono))).apply { layoutParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        if (sub != null) texts.addView(text(sub, 12f, muted, mono = true))
+        if (sub != null) texts.addView(text(sub, 13f, muted, mono = true))
         return row(texts, icon(R.drawable.ic_close, R.string.delete, muted) { onDelete() }).apply {
             background = ripple(shape(surface, 10, line), 10)
             setPadding(dp(14), dp(4), 0, dp(4))

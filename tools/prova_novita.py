@@ -435,6 +435,45 @@ def prova_affiancate():
         sh("shell", "wm", "size", "reset"); sh("shell", "wm", "density", "reset"); time.sleep(4)
 
 
+def scelta(titolo_attuale, nuova):
+    lista(); tocca("Settings"); cerca("App text size"); esatto(titolo_attuale); time.sleep(1); esatto(nuova); time.sleep(3)
+
+
+def altezza(testo):
+    a, b, c, d = limiti([n for n in nodi() if n.get("text") == testo][-1])
+    return d - b
+
+
+def prova_testo():
+    """Schermo piccolo come quello di un palmare: 480x800, 320 dp di larghezza."""
+    lista(); sh("shell", "wm", "size", "480x800"); sh("shell", "wm", "density", "240"); time.sleep(4)
+    misure = {}
+    try:
+        for nome, prima, dopo in (("grandi", None, None), ("massimi", "Large", "Largest"), ("normali", "Largest", "Normal")):
+            if dopo:
+                scelta(prima, dopo)
+            foto("testo-%s-impostazioni" % nome); lista(); foto("testo-%s-home" % nome)
+            vista("telnet://10.0.2.2:2424"); trova("MAGAZZINO DI PROVA"); time.sleep(1); foto("testo-%s-menu" % nome)
+            cerca("Spedizione"); tocca("Spedizione"); trova("SELEZIONA ORDINE"); time.sleep(1); misure[nome] = altezza("SELEZIONA ORDINE"); foto("testo-%s-ordine" % nome)
+            scrivi("8000000043030"); time.sleep(1); foto("testo-%s-codice" % nome)
+            if nome == "grandi":
+                menu("Full screen"); time.sleep(2)
+                if any(t.lower() == "got it" for t in testi()):
+                    tocca("Got it")
+                foto("testo-tutto-schermo")
+                i = limiti([n for n in nodi() if n.get("text") == "Back"][-1]); e = limiti([n for n in nodi() if n.get("content-desc") == "Exit full screen"][-1])
+                assert i[2] <= e[0], "Il pulsante copre Indietro: %s %s" % (i, e)
+                tocca("Exit full screen"); trova("More actions")
+            tasto(66); trova("PRELIEVO ORDINI"); time.sleep(1); foto("testo-%s-prelievo" % nome)
+            scrivi("1"); tasto(66); trova("GIACENZE"); time.sleep(1); foto("testo-%s-tabella" % nome)
+            menu("Disconnect"); time.sleep(1)
+        print("..  altezze: %s" % misure, flush=True)
+        assert misure["normali"] < misure["grandi"] < misure["massimi"], misure
+        scelta("Normal", "Large"); lista(); ok("dimensione dei caratteri su uno schermo piccolo")
+    finally:
+        sh("shell", "wm", "size", "reset"); sh("shell", "wm", "density", "reset"); time.sleep(4)
+
+
 def prova():
     """Se una parte non riesce si passa alla successiva: un solo giro mostra tutti i problemi."""
     prepara()
@@ -467,6 +506,7 @@ PARTI = [
     ("scorciatoie", prova_6),
     ("shell locale", prova_locale),
     ("vista", prova_vista),
+    ("testo leggibile", prova_testo),
     ("suoni del magazzino", prova_7),
     ("magazzino", prova_magazzino),
     ("configurazione con QR", prova_qr),

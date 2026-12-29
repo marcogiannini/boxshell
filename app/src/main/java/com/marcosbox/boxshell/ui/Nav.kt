@@ -3,6 +3,7 @@ package com.marcosbox.boxshell.ui
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -25,7 +26,13 @@ fun Ui.nav(current: Tab): View {
         val color = if (on) accent else muted
         bar.addView(column(
             ImageView(a).apply { setImageResource(t.icon); imageTintList = ColorStateList.valueOf(color); layoutParams = lp(dp(24), dp(24)) },
-            oneLine(text(a.getString(t.label), 13f, color, bold = true)).apply { layoutParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, t = 3) },
+            oneLine(text(a.getString(t.label), 13f, color, bold = true)).apply {
+                layoutParams = lp(h = dp(24), l = 2, r = 2)
+                gravity = Gravity.CENTER
+                ellipsize = null
+                // «Impostazioni» deve stare per intero anche sugli schermi stretti.
+                setAutoSizeTextTypeUniformWithConfiguration(minOf(dp(10), textSize.toInt() - 1), textSize.toInt(), 1, TypedValue.COMPLEX_UNIT_PX)
+            },
         ).apply {
             setGravity(Gravity.CENTER)
             background = ripple(null, 12)

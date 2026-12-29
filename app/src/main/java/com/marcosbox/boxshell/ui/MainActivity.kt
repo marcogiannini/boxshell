@@ -217,6 +217,7 @@ class MainActivity : BaseActivity() {
     private fun preview(s: TermSession): View {
         val t = Store.theme
         val text = ui.text(lastLines(s), 11f, t.color(Style.DEFAULT_COLOR, t.fg), mono = true).apply {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.fixedPx(11f)) // è una miniatura
             maxLines = 4
             setHorizontallyScrolling(true)
             setBackgroundColor(t.color(Style.DEFAULT_COLOR, t.bg))
@@ -227,7 +228,7 @@ class MainActivity : BaseActivity() {
         previews.add(s to text)
         val sub = state(s).takeIf { s.state != State.CONNECTED || s.prompt != null }
         val names = ui.column(ui.oneLine(ui.text(s.host.title, 16f, bold = true))).apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        if (sub != null) names.addView(ui.oneLine(ui.text(sub, 13f, ui.muted)))
+        if (sub != null) names.addView(ui.oneLine(ui.text(sub, 14f, ui.muted)))
         val foot = ui.row(dot(s), names, ui.icon(R.drawable.ic_close, R.string.disconnect, ui.muted) { Sessions.remove(s) }).apply { setPadding(ui.dp(14), 0, 0, 0) }
         return ui.column(text, foot).apply {
             background = ui.shape(ui.surface, 16)

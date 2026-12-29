@@ -151,7 +151,7 @@ class TerminalView(ctx: Context, private val host: Callbacks) : View(ctx) {
     }
 
     private fun applyFont() {
-        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSp, resources.displayMetrics)
+        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSp, com.marcosbox.boxshell.App.instance.resources.displayMetrics)
         for (p in arrayOf(regular, bold, italic)) p.textSize = px
         cw = regular.measureText("MMMMMMMMMM") / 10
         // Grassetto e corsivo devono occupare le stesse celle del testo normale.
