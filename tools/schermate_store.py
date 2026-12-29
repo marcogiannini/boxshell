@@ -63,8 +63,19 @@ def server_web():
         scrivi("prova"); tocca(L["collegati"], ultimo=True); time.sleep(5)
 
 
+def sotto(etichetta, testo):
+    """Come campo(), ma l'etichetta deve essere proprio quella: «Comando» sta anche in «Aggiungi comando»."""
+    a, b, c, d = limiti([n for n in nodi() if n.get("text") == etichetta][-1])
+    sh("shell", "input", "tap", str(a + int(60 * DENS)), str(d + int(28 * DENS))); time.sleep(1); scrivi(testo); time.sleep(0.5)
+
+
 def riga(t):
     scrivi(t); tasto(66); time.sleep(2)
+
+
+def barra():
+    for c in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true", "network -e mobile show -e datatype none -e level 4 -e fully true", "notifications -e visible false"):
+        sh("shell", "am broadcast -a com.android.systemui.demo -e command " + c)
 
 
 def prepara(misura, densita):
@@ -73,8 +84,7 @@ def prepara(misura, densita):
     sh("shell", "wm", "size", misura); sh("shell", "wm", "density", str(densita)); time.sleep(5); DENS = densita / 160
     sh("shell", "pm", "grant", P, "android.permission.POST_NOTIFICATIONS")
     sh("shell", "cmd", "locale", "set-app-locales", P, "--locales", L["locale"])
-    for c in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true", "network -e mobile show -e datatype none -e level 4 -e fully true", "notifications -e visible false"):
-        sh("shell", "am broadcast -a com.android.systemui.demo -e command " + c)
+    barra()
     sh("shell", "am", "start", "-W", "-n", P + "/.ui.MainActivity"); time.sleep(3)
     importa()
 
@@ -96,7 +106,7 @@ def telefono():
     menu(L["file"]); trova("docker-compose"); scatta("file"); lista(); scatta("home")
     tocca(L["comandi"])
     for n, c in L["voci"]:
-        tocca(L["aggiungi"]); campo(L["nome"], n); campo(L["comando"], c); chiudi_tastiera(); tocca(L["salva"], ultimo=True)
+        tocca(L["aggiungi"]); campo(L["nome"], n); sotto(L["comando"], c); chiudi_tastiera(); tocca(L["salva"], ultimo=True)
     chiudi_tastiera(); scatta("comandi")
     lista(); tocca(L["imposta"]); cerca(L["qr"]); tocca(L["qr"]); time.sleep(1); tocca(L["qr"], ultimo=True); time.sleep(2); scatta("qr")
 
@@ -106,7 +116,7 @@ def tablet():
     lista(); esatto(L["host"][3]); trova(L["menu"]); chiudi_tastiera(); scatta("tablet-menu")
     server_web(); riga("clear; ls -l; echo; df -h /; echo; uptime"); chiudi_tastiera()
     menu(L["due"]); chiudi_tastiera(); scatta("tablet-affiancate")
-    sh("shell", "wm", "density", "270"); time.sleep(5); lista(); time.sleep(2); scatta("tablet-home")
+    sh("shell", "wm", "density", "270"); time.sleep(5); barra(); lista(); time.sleep(2); scatta("tablet-home")
 
 
 os.makedirs("schermate", exist_ok=True)
