@@ -6,10 +6,10 @@ import json
 import os
 import zlib
 
-src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prova_novita.py")).read()
+novita = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prova_novita.py")).read()
 qui = os.path.dirname(os.path.abspath(__file__))
-exec(src[:src.index("def lista():")].replace("os.path.abspath(__file__)", "os.path.join(qui, 'x')"))  # stesse funzioni di comando
-exec(src[src.index("def esatto("):src.index("def menu(")])
+exec(novita[:novita.index("def lista():")].replace("os.path.abspath(__file__)", "os.path.join(qui, 'x')"))  # stesse funzioni di comando
+exec(novita[novita.index("def esatto("):novita.index("def menu(")])
 
 LINGUE = {
     "it": dict(cerca="Cerca o scrivi", altro="Altre azioni", accetta="Accetta e collegati", password="Password di", collegati="Collegati", imposta="Impostazioni", qr="Mostra QR",
