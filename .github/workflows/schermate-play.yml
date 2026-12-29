@@ -2,6 +2,10 @@ name: Schermate per il Play Store
 
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: schermate_store per la scheda, schermate_play per i controlli e il video
+        default: schermate_store
 
 jobs:
   schermate:
@@ -22,6 +26,10 @@ jobs:
           sudo useradd -m -s /bin/bash prova
           echo 'prova:prova' | sudo chpasswd
           sudo touch /home/prova/.hushlogin
+          sudo useradd -m -s /bin/bash marco
+          echo 'marco:prova' | sudo chpasswd
+          sudo touch /home/marco/.hushlogin
+          sudo -u marco bash -c 'cd; mkdir -p logs photos www; seq 9000 > notes.txt; seq 300 > docker-compose.yml; printf "tar czf\n" > backup.sh; chmod +x backup.sh; seq 90000 > www/index.html; echo "PS1='"'"'\[\e[1;32m\]marco@server\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '"'"'" >> .bashrc'
           sudo mkdir -p /run/sshd
           printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-prova.conf
           sudo service ssh restart
@@ -32,7 +40,7 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
-          script: python3 tools/schermate_play.py
+          script: python3 tools/${{ inputs.script }}.py
       - uses: actions/upload-artifact@v5
         if: always()
         with:

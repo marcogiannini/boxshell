@@ -3,6 +3,7 @@
 
 Sulla porta 2424 le scelte vanno confermate con Invio, sulla 2425 basta il tasto.
 Sulla 2426 il server non fa l'eco e da un sottomenu si esce con Esc.
+Le porte 2434 e 2435 servono alle schermate dello store: testi più veri, in italiano e in inglese.
 Scrive in /tmp/gestionale-<porta>.log ogni dato ricevuto.
 """
 import select
@@ -14,10 +15,24 @@ MENU = ("MAGAZZINO DI PROVA", "", "1 MAGAZZINO", "2 SPEDIZIONE", "4 SPED DIRETTA
         "7 UTILITY", "8 CAMBIO OPERATORE", "", "SCELTA:")
 
 
+INGLESE = {
+    "MAGAZZINO DI PROVA": "MAIN WAREHOUSE", "1 MAGAZZINO": "1 WAREHOUSE", "2 SPEDIZIONE": "2 SHIPPING", "4 SPED DIRETTA": "4 DIRECT SHIPPING",
+    "5 ACCETTAZIONE": "5 RECEIVING", "6 INVENTARIO": "6 INVENTORY", "7 UTILITY": "7 UTILITIES", "8 CAMBIO OPERATORE": "8 CHANGE USER",
+    "SCELTA:": "CHOICE:", "INVENTARIO": "INVENTORY", "UBICAZIONE: A-03-12": "LOCATION: A-03-12", "ARTICOLO: VT-0540": "ITEM: VT-0540",
+    "DESCRIZIONE: VITE TE 5X40 ZINCATA": "DESCRIPTION: HEX SCREW 5X40 ZINC", "GIACENZA: 1250": "STOCK: 1250",
+    "F3=ESCI  F5=CONFERMA": "F3=EXIT  F5=CONFIRM", "QUANTITA CONTATA:": "COUNTED QUANTITY:",
+}
+
+
 class Sessione(socketserver.StreamRequestHandler):
     rbufsize = 0  # così select vede davvero se è arrivato altro
 
     def schermo(self, *righe):
+        porta = self.server.server_address[1]
+        if porta == 2434:
+            righe = [r.replace(" DI PROVA", " CENTRALE") for r in righe]
+        if porta == 2435:
+            righe = [INGLESE.get(r, r) for r in righe]
         self.wfile.write(("\x1b[2J\x1b[H" + "\r\n".join(righe)).encode())
 
     def tasto(self):
@@ -109,7 +124,7 @@ class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
 
-for porta in (2424, 2425, 2426):
+for porta in (2424, 2425, 2426, 2434, 2435):
     open("/tmp/gestionale-%d.log" % porta, "w").close()
     s = Server(("127.0.0.1", porta), Sessione)
     threading.Thread(target=s.serve_forever).start()
