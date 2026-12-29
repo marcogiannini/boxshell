@@ -135,9 +135,9 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         // Il server non rimanda indietro le password: senza questo avviso il campo sembrerebbe bloccato.
         value.typeface = if (secret && s.value.isEmpty()) Typeface.DEFAULT else bold
         // Un codice a barre lungo si rimpicciolisce invece di andare a capo.
-        val room = field.width - field.paddingLeft - field.paddingRight
+        val room = (field.width - field.paddingLeft - field.paddingRight) * 0.96f
         val need = measure(s.value + "▏", VALUE, bold)
-        value.textSize = if (secret && s.value.isEmpty()) 16f else if (room <= 0 || need <= room) VALUE else maxOf(VALUE * room / need, 13f / scale)
+        value.textSize = if (secret && s.value.isEmpty()) 16f else if (room <= 0 || need <= room) VALUE else maxOf(VALUE * room / need, 11f / scale)
         value.setTextColor(if (secret && s.value.isEmpty()) ui.muted else ui.ink)
         value.text = if (secret && s.value.isEmpty()) ui.a.getString(R.string.hidden_typing) else s.value + "▏"
         field.contentDescription = "${label.text}: ${s.value}"
@@ -161,7 +161,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
                 val n = if (group.size == 1) 1 else cols
                 for (i in 0 until n) {
                     val o = group.getOrNull(i)
-                    val v = if (o != null) tile(o) else View(ui.a)
+                    val v = if (o != null) tile(o, n == 1) else View(ui.a)
                     // Le mattonelle della stessa riga restano alte uguali anche se un'etichetta va a capo.
                     row.addView(v, ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, r = if (i < n - 1) 8 else 0))
                 }
@@ -182,22 +182,24 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
 
     private fun name(o: GuidedScreen.Option) = Store.entry(o.label)?.name?.ifBlank { null } ?: ScreenReader.readable(o.label)
 
-    private fun tile(o: GuidedScreen.Option): View {
+    /** [wide]: occupa tutta la riga, quindi numero e testo stanno affiancati e nello schermo entrano più voci. */
+    private fun tile(o: GuidedScreen.Option, wide: Boolean): View {
         val badge = ui.text(o.key, OPTION * k, ui.accent, bold = true)
         val own = Store.entry(o.label)
         val icon = if (own == null || own.icon.isEmpty()) iconFor(o.label) else CHOICES.firstOrNull { it.first == own.icon }?.second ?: 0
         val label = name(o)
-        val top = ui.row(badge.apply { layoutParams = ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
+        val name = ui.text(label, OPTION * k, bold = true).apply { maxLines = 3; layoutParams = if (wide) ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, l = 12, r = 8) else ui.lp(t = 6) }
+        val top = ui.row(badge.apply { layoutParams = if (wide) ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT) else ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
+        if (wide) top.addView(name)
         if (icon != 0) top.addView(ImageView(ui.a).apply {
             setImageResource(icon)
             imageTintList = android.content.res.ColorStateList.valueOf(ui.muted)
             layoutParams = ui.lp(big(24), big(24))
         })
-        val name = ui.text(label, OPTION * k, bold = true).apply { maxLines = 3; layoutParams = ui.lp(t = 6) }
-        return ui.column(top, name).apply {
+        return (if (wide) top else ui.column(top, name)).apply {
             background = ui.ripple(ui.shape(ui.surface, 12, ui.line))
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
-            minimumHeight = big(80)
+            minimumHeight = big(if (wide) 56 else 80)
             contentDescription = "${o.key}, $label"
             setOnLongClickListener { on.edit(o); true }
             setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); on.choose(o) }

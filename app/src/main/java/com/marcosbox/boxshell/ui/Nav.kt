@@ -26,10 +26,10 @@ fun Ui.nav(current: Tab): View {
         val color = if (on) accent else muted
         bar.addView(column(
             ImageView(a).apply { setImageResource(t.icon); imageTintList = ColorStateList.valueOf(color); layoutParams = lp(dp(24), dp(24)) },
-            oneLine(text(a.getString(t.label), 13f, color, bold = true)).apply {
+            text(a.getString(t.label), 13f, color, bold = true).apply {
                 layoutParams = lp(h = dp(24), l = 2, r = 2)
                 gravity = Gravity.CENTER
-                ellipsize = null
+                maxLines = 1 // con setSingleLine il testo non si adatterebbe alla larghezza
                 // «Impostazioni» deve stare per intero anche sugli schermi stretti.
                 setAutoSizeTextTypeUniformWithConfiguration(minOf(dp(10), textSize.toInt() - 1), textSize.toInt(), 1, TypedValue.COMPLEX_UNIT_PX)
             },
