@@ -360,6 +360,12 @@ def premi_a_lungo(desc):
 
 
 def rete(accesa):
+    if sh("shell", "getprop", "ro.build.version.sdk").strip() == "26":
+        # Qui «svc wifi» non ha effetto: si passa dalla modalità aereo, che chiede i permessi di root.
+        sh("root"); time.sleep(4); sh("wait-for-device")
+        sh("shell", "settings", "put", "global", "airplane_mode_on", "0" if accesa else "1")
+        sh("shell", "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state", "false" if accesa else "true")
+        return
     for r in ("wifi", "data"):
         sh("shell", "svc", r, "enable" if accesa else "disable")
 
