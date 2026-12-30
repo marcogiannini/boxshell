@@ -130,7 +130,6 @@ class TermSession(val host: Host) {
                 dropped = false
                 connectedAt = System.currentTimeMillis()
                 connectedOnce = true
-                attempt = 0
                 if (!host.shell) say(e, App.instance.getString(R.string.tunnels_active, host.forwards.joinToString("\n") { "  " + it.label }))
                 if (Store.host(host.id) != null) { host.lastUsed = System.currentTimeMillis(); Store.host(host.id)?.let { it.lastUsed = host.lastUsed; Store.putHost(it) } }
                 Sessions.changed()
@@ -160,6 +159,8 @@ class TermSession(val host: Host) {
     private fun ended(code: Int?) {
         terminal.resetModes()
         dropped = false
+        // Una connessione che cade subito non deve far ripartire i tentativi da capo.
+        if (System.currentTimeMillis() - connectedAt > 15_000) attempt = 0
         if (code == SshConnection.CLOSED_BY_SERVER) close(App.instance.getString(R.string.closed_by_server))
         else if (code == null) lost(App.instance.getString(R.string.connection_lost))
         else if (code == 0) Sessions.remove(this)

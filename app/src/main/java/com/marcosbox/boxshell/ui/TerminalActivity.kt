@@ -547,7 +547,11 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
 
     private fun updateGuided() {
         val s = Sessions.current
-        val screen = if (s != null && s.guidedOn && s.connectedOnce && s.state != State.CLOSED && s.prompt == null && searchBar.visibility != View.VISIBLE) s.terminal.guided() else null
+        // In attesa della linea resta in vista l'ultima schermata.
+        if (s != null && s === guidedFor && s.guidedOn && s.connectedOnce && s.prompt == null && searchBar.visibility != View.VISIBLE &&
+            (s.state == State.WAITING || s.state == State.CONNECTING || (s.state == State.CONNECTED && !s.fresh))) return
+        val screen = if (s != null && s.guidedOn && s.state == State.CONNECTED && s.prompt == null && searchBar.visibility != View.VISIBLE) s.terminal.guided() else null
+        guidedFor = if (screen != null) s else null
         val live = s != null && s.state == State.CONNECTED && s.fresh
         // In un menu si sceglie con i pulsanti o con i tasti fisici: la tastiera coprirebbe le voci.
         val menu = screen != null && screen.options.isNotEmpty()
@@ -594,6 +598,8 @@ class TerminalActivity : BaseActivity(), TerminalView.Callbacks {
         if (s.resume.isEmpty()) ui.toast(R.string.resumed)
     }
 
+    /** Sessione mostrata adesso nella vista guidata. */
+    private var guidedFor: TermSession? = null
     private var wasMenu = false
     /** Fino ad allora un'altra pressione di Indietro è di troppo: non deve chiudere la schermata. */
     private var backUntil = 0L
