@@ -23,7 +23,6 @@ class TelnetConnection(
     private val socket = Socket()
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "telnet-write").apply { isDaemon = true } }
     @Volatile private var closing = false
-    @Suppress("unused") private var descriptor: Any? = null
     @Volatile private var cols = 80
     @Volatile private var rows = 24
 
@@ -48,11 +47,9 @@ class TelnetConnection(
             socket.connect(InetSocketAddress(java.net.InetAddress.getByName(host), port), 20_000)
             socket.soTimeout = 30_000
             // Senza risposta per 90 secondi la linea è persa: Linux di suo aspetterebbe un quarto d'ora.
-            try {
-                val f = android.os.ParcelFileDescriptor.fromSocket(socket)
-                android.system.Os.setsockoptInt(f.fileDescriptor, 6, 18, 90_000)
-                // Prima di Android 10 non è una copia: chiuderla, o lasciarla al garbage collector, chiuderebbe la connessione.
-                if (android.os.Build.VERSION.SDK_INT >= 29) f.close() else descriptor = f
+            // Prima di Android 10 il descrittore non è una copia e toccarlo blocca o chiude la connessione.
+            if (android.os.Build.VERSION.SDK_INT >= 29) try {
+                android.os.ParcelFileDescriptor.fromSocket(socket).use { android.system.Os.setsockoptInt(it.fileDescriptor, 6, 18, 90_000) }
             } catch (_: Throwable) { }
         } catch (e: Exception) {
             release()
