@@ -382,6 +382,11 @@ def prova_rete():
     server("touch /tmp/gestionale-cade"); time.sleep(8); trova("Giacenza"); foto("ricollegato-dati")
     assert log().count("QUANTITA") == q, "Sono stati reinviati dei dati"
     ok("caduta su una richiesta: ci torna senza reinviare dati")
+    tocca("Back", ultimo=True); trova("Cambio operatore"); time.sleep(1); q = log().count("SCELTA")
+    server("touch /tmp/gestionale-cade"); time.sleep(8); trova("Cambio operatore")
+    assert log().count("SCELTA") == q, "Dal menu principale non doveva scegliere nulla"
+    ok("caduta nel menu principale: ci resta")
+    tocca("Inventario"); trova("Giacenza"); time.sleep(1)
     rete(False); time.sleep(6); foto("senza-rete"); trova("Network: none"); trova("No network"); trova("Giacenza"); time.sleep(5); rete(True)
     for _ in range(12):
         time.sleep(5)

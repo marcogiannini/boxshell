@@ -43,7 +43,7 @@ class Trail {
     private fun cut(i: Int) {
         if (i < 0) return
         while (steps.size > i) steps.removeAt(steps.size - 1)
-        left = false
+        left = true // la schermata attuale viene già dopo l'ultima scelta rimasta
         broken = false
     }
 
