@@ -18,6 +18,7 @@ Inspired by the features of [ConnectBot](https://github.com/connectbot/connectbo
 - Set up other devices with a QR code; passwords, keys and tunnels are never included.
 - For warehouses: large buttons, custom entry names and icons, recent codes, camera scanning and optional automatic Enter after each scan.
 - Two sessions side by side on tablets, and session text saved to a file.
+- Automatic reconnection as soon as the network is back; the guided view also returns to the menu you were in. A network icon is always visible and lists recent interruptions.
 - Backup of hosts, passwords, keys, snippets and settings in a password-protected file.
 - Optional lock with fingerprint or PIN.
 - Telnet for routers, switches and devices without SSH: `telnet host` or `telnet host port`. It is not encrypted, and the app says so.

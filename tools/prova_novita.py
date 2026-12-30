@@ -342,10 +342,52 @@ def prova_indietro():
     assert testi().count("Back") == 1, "Indietro compare anche nel menu principale"
     tocca("Inventario"); trova("Giacenza"); time.sleep(1); foto("indietro"); tocca("Back", ultimo=True); trova("Cambio operatore")
     ok("indietro con il tasto indicato dallo schermo")
-    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tasto(4); trova("Which key goes back?", 10); foto("indietro-scelta")
+    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tasto(4); time.sleep(3)
+    assert not any("Which key" in t for t in testi()), "La scelta del tasto si apre da sola"
+    premi_a_lungo("Back"); trova("Which key goes back?", 10); foto("indietro-scelta")
     tocca("0 + Enter"); trova("Cambio operatore"); ok("indietro con il tasto scelto")
     time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); tasto(4); trova("Cambio operatore"); ok("il tasto scelto resta memorizzato")
+    time.sleep(1); tocca("Utility"); trova("Ristampa"); time.sleep(1); sh("shell", "input keyevent 4; input keyevent 4; input keyevent 4"); time.sleep(4)
+    assert any("Cambio operatore" in t for t in testi()) and not any("Which key" in t for t in testi()), "Indietro ripetuto: %s" % testi()
+    ok("indietro premuto tre volte di fila")
     tocca("More actions"); tocca("Disconnect"); time.sleep(1)
+
+
+def premi_a_lungo(desc):
+    n = [x for x in nodi() if x.get("text") == desc][-1]
+    a, b, c, d = limiti(n); x, y = str((a + c) // 2), str((b + d) // 2)
+    sh("shell", "input", "swipe", x, y, x, y, "900"); time.sleep(1)
+
+
+def rete(accesa):
+    for r in ("wifi", "data"):
+        sh("shell", "svc", r, "enable" if accesa else "disable")
+
+
+def prova_rete():
+    log = lambda: server("cat /tmp/gestionale-2424.log")
+    lista(); vista("telnet://10.0.2.2:2424"); trova("Cambio operatore"); time.sleep(1)
+    assert any(n.get("content-desc", "").startswith("Network:") for n in nodi()), "Manca l'icona della rete"
+    tocca("Magazzino", ultimo=True); trova("Sposta articolo"); time.sleep(1); prima = log().count("SCELTA 1")
+    server("touch /tmp/gestionale-cade"); time.sleep(8); trova("Sposta articolo"); foto("ricollegato")
+    assert log().count("SCELTA 1") == prima + 1, "Il menu non è stato ripercorso"
+    ok("caduta secca: si ricollega e torna al sottomenu")
+    scrivi("4"); tasto(66); trova("Cambio operatore"); time.sleep(1); tocca("Inventario"); trova("Giacenza"); time.sleep(1); scrivi("777"); time.sleep(1); q = log().count("QUANTITA")
+    server("touch /tmp/gestionale-cade"); time.sleep(8); trova("Giacenza"); foto("ricollegato-dati")
+    assert log().count("QUANTITA") == q, "Sono stati reinviati dei dati"
+    ok("caduta su una richiesta: ci torna senza reinviare dati")
+    rete(False); time.sleep(6); foto("senza-rete"); trova("Network: none"); trova("No network"); time.sleep(5); rete(True)
+    for _ in range(12):
+        time.sleep(5)
+        t = testi()
+        if any("Giacenza" in x for x in t) and not any("No network" in x or "Reconnect" in x for x in t):
+            break
+    time.sleep(3); foto("rete-tornata"); trova("Giacenza")
+    n = [x for x in nodi() if x.get("content-desc", "").startswith("Network:")][-1]; a, b, c, d = limiti(n)
+    sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); trova("Network interruptions"); foto("dettagli-rete"); tocca("Close", ultimo=True)
+    print("..  rete: " + log()[-300:].replace("\n", " | "), flush=True)
+    ok("rete spenta e riaccesa: torna alla schermata")
+    tocca("More actions"); tocca("Disconnect"); time.sleep(1); lista(); foto("home-rete")
 
 
 def prova_esc():
@@ -459,6 +501,7 @@ def prova():
 PARTI = [
     ("esc", prova_esc),
     ("indietro", prova_indietro),
+    ("rete", prova_rete),
     ("modulo dell'host: campi interi, gruppo, password", prova_1),
     ("ricerca", prova_2),
     ("file", prova_3),

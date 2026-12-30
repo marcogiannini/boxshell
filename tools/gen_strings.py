@@ -85,7 +85,26 @@ forget_password|Dimentica la password salvata|Forget the saved password
 session|Sessione|Session
 f_post|Comandi da eseguire dopo l’accesso|Commands to run after sign-in
 f_reconnect|Ricollega se cade la linea|Reconnect if the line drops
-n_reconnect|Riprova a intervalli crescenti e ripete i comandi qui sopra.|Retries at growing intervals and runs the commands above again.
+n_reconnect|Si ricollega appena torna la rete e ripete i comandi qui sopra. Nella vista guidata torna anche al menu in cui eri, senza reinviare codici o conferme.|Reconnects as soon as the network is back and runs the commands above again. In the guided view it also returns to the menu you were in, without resending codes or confirmations.
+waiting_net|Rete assente. Mi ricollego appena torna.|No network. Reconnecting as soon as it is back.
+net_paused|Rete assente. La sessione è ancora aperta.|No network. The session is still open.
+resumed|Ricollegato: sei di nuovo dove eri.|Reconnected: you are back where you were.
+back_nothing|Lo schermo non è cambiato. Se il tuo programma usa un altro tasto, tieni premuto «Indietro» per sceglierlo.|The screen did not change. If your program uses another key, press and hold “Back” to choose it.
+net_title|Rete|Network
+net_is|Rete: %1$s|Network: %1$s
+net_none|assente|none
+net_wifi|Wi-Fi|Wi-Fi
+net_mobile|dati mobili|mobile data
+net_other|collegata|connected
+sig_3|segnale ottimo|strong signal
+sig_2|segnale buono|good signal
+sig_1|segnale debole|weak signal
+sig_0|segnale molto debole|very weak signal
+net_since|collegata dalle %1$s|connected since %1$s
+net_recovered|Ricollegata da sola: %1$d|Reconnected on its own: %1$d
+net_no_drops|Nessuna interruzione della rete da quando l’app è aperta.|No network interruptions since the app was opened.
+net_drops|Interruzioni della rete:|Network interruptions:
+net_ongoing|in corso|ongoing
 f_compression|Compressione|Compression
 n_compression|Utile solo con reti lente.|Only useful on slow networks.
 f_agent|Inoltra le chiavi al server|Forward keys to the server

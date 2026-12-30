@@ -8,7 +8,7 @@ Si ispira alle funzioni di [ConnectBot](https://github.com/connectbot/connectbot
 ## Cosa fa
 
 - **Host salvati** con nome, colore e gruppo, ricerca e collegamento rapido scrivendo `utente@host:porta`. Tenendo premuta l'icona dell'app compaiono gli ultimi usati, e un host può partire da solo all'avvio. La home mostra in anteprima le sessioni aperte; sugli schermi piccoli un pulsante riprende l'ultima.
-- **Più sessioni** in schede, che restano aperte in background e si ricollegano se cade la linea.
+- **Più sessioni** in schede, che restano aperte in background e si ricollegano appena torna la rete. Nella vista guidata si torna anche al menu in cui si era. L'icona della rete è sempre in vista e mostra le interruzioni.
 - **Terminale** xterm a 256 colori e truecolor, 10.000 righe di cronologia con ricerca, sei temi, tutto schermo, zoom con due dita, selezione con maniglie, link, mouse nei programmi che lo usano.
 - **Barra dei tasti** con Esc, Tab, Ctrl, Alt e frecce; F1–F12 e simboli dal menu.
 - **Chiavi** Ed25519, ECDSA e RSA: si generano sul telefono o si importano nei formati OpenSSH, PEM e PuTTY (`.ppk` versione 2 e 3), anche con passphrase.

@@ -54,5 +54,6 @@ fun Ui.titleBar(title: CharSequence, vararg actions: View): LinearLayout = row(
 ).apply {
     minimumHeight = dp(64)
     setPadding(0, dp(8), dp(16), dp(4))
+    addView(NetView(this@titleBar))
     actions.forEach { addView(it) }
 }

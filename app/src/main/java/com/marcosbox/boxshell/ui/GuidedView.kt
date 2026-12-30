@@ -26,6 +26,8 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         fun key(k: Key)
         fun openKeyboard()
         fun back()
+        /** Pressione lunga su «Indietro»: scelta del tasto. */
+        fun backLong()
         /** Pressione lunga: nome e icona della voce. */
         fun edit(o: GuidedScreen.Option)
     }
@@ -50,6 +52,7 @@ class GuidedView(private val ui: Ui, private val on: Actions) : LinearLayout(ui.
         minHeight = big(52)
         textSize = 15f * k
         visibility = View.GONE
+        setOnLongClickListener { on.backLong(); true }
     }
 
     /** Fuori dal menu principale in cima compare «Indietro», che resta fermo mentre il resto scorre. */

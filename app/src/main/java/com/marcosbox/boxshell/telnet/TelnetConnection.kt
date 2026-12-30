@@ -46,6 +46,8 @@ class TelnetConnection(
             // InetSocketAddress risolve il nome; un errore di DNS diventa UnknownHostException.
             socket.connect(InetSocketAddress(java.net.InetAddress.getByName(host), port), 20_000)
             socket.soTimeout = 30_000
+            // Senza risposta per 90 secondi la linea è persa: Linux di suo aspetterebbe un quarto d'ora.
+            try { android.os.ParcelFileDescriptor.fromSocket(socket).use { android.system.Os.setsockoptInt(it.fileDescriptor, 6, 18, 90_000) } } catch (_: Throwable) { }
         } catch (e: Exception) {
             release()
             throw if (closing) CancelledException() else e

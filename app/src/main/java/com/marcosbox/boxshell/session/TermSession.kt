@@ -37,6 +37,19 @@ class TermSession(val host: Host) {
 
     /** Primo menu incontrato nella vista guidata: da lì non si torna più indietro. */
     var mainMenu: List<com.marcosbox.boxshell.term.GuidedScreen.Option>? = null
+    /** Voci scelte per arrivare alla schermata attuale, e quelle ancora da ripetere dopo una caduta di linea. */
+    val trail = com.marcosbox.boxshell.term.Trail()
+    var resume: List<com.marcosbox.boxshell.term.Trail.Step> = emptyList()
+    private var goal: List<com.marcosbox.boxshell.term.Trail.Step> = emptyList()
+    /** La linea è caduta: al prossimo collegamento si torna dove si era. */
+    private var dropped = false
+    var connectedAt = 0L; private set
+    /** Dopo una riconnessione resta falso finché sullo schermo c'è ancora quello di prima. */
+    @Volatile var fresh = true; private set
+    /** Il tasto Indietro ha già funzionato: se una volta non succede nulla non c'è niente da scegliere. */
+    var backWorked = false
+    var recoveries = 0; private set
+
     @Volatile var state = State.CONNECTING; private set
     /** Motivo della chiusura, da mostrare all'utente. */
     @Volatile var reason = ""; private set
@@ -68,6 +81,9 @@ class TermSession(val host: Host) {
 
     /** Da chiamare sul thread principale. */
     fun connect() {
+        if (!dropped) goal = emptyList() else if (resume.isEmpty()) goal = trail.path
+        resume = goal
+        trail.clear()
         mainMenu = null
         Sessions.main.removeCallbacks(retry)
         conn?.disconnect()
@@ -80,10 +96,15 @@ class TermSession(val host: Host) {
     }
 
     private fun run(e: Int) {
+        // I gestionali ridisegnano da capo: i resti della schermata di prima li confonderebbero.
+        var clean = connectedOnce && host.telnet
+        fresh = !clean
         val sink = object : SshConnection.Sink {
             override fun data(b: ByteArray, off: Int, len: Int) {
                 if (e != epoch) return
+                if (clean) { clean = false; val c = "\u001b[0m\u001b[2J\u001b[H".toByteArray(); terminal.feed(c, 0, c.size) }
                 terminal.feed(b, off, len)
+                fresh = true
                 onOutput?.invoke()
             }
             override fun info(message: String) = say(e, message)
@@ -105,6 +126,9 @@ class TermSession(val host: Host) {
             Sessions.main.post {
                 if (e != epoch) return@post
                 state = State.CONNECTED
+                if (dropped) recoveries++
+                dropped = false
+                connectedAt = System.currentTimeMillis()
                 connectedOnce = true
                 attempt = 0
                 if (!host.shell) say(e, App.instance.getString(R.string.tunnels_active, host.forwards.joinToString("\n") { "  " + it.label }))
@@ -135,6 +159,7 @@ class TermSession(val host: Host) {
 
     private fun ended(code: Int?) {
         terminal.resetModes()
+        dropped = false
         if (code == SshConnection.CLOSED_BY_SERVER) close(App.instance.getString(R.string.closed_by_server))
         else if (code == null) lost(App.instance.getString(R.string.connection_lost))
         else if (code == 0) Sessions.remove(this)
@@ -143,14 +168,25 @@ class TermSession(val host: Host) {
 
     /** Connessione caduta: riprova a intervalli crescenti, se l'host lo prevede. */
     private fun lost(why: String) {
-        if (!host.reconnect || attempt >= DELAYS.size) { close(why); return }
-        val s = DELAYS[attempt++]
+        dropped = true
+        if (!host.reconnect || attempt >= MAX_ATTEMPTS) { close(why); return }
         epoch++
         conn?.disconnect()
         state = State.WAITING
+        // Senza rete è inutile riprovare: si riparte appena torna.
+        if (!Net.online) { reason = App.instance.getString(R.string.waiting_net); Sessions.changed(); return }
+        val s = DELAYS[minOf(attempt++, DELAYS.size - 1)]
         reason = App.instance.getString(R.string.retry_in, why, s)
         Sessions.changed()
         Sessions.main.postDelayed(retry, s * 1000L)
+    }
+
+    /** È tornata la rete: chi aspettava riparte subito. */
+    fun networkBack() {
+        if (state != State.WAITING) return
+        attempt = 0
+        Sessions.main.removeCallbacks(retry)
+        Sessions.main.postDelayed(retry, 300)
     }
 
     private fun close(why: String) {
@@ -226,7 +262,7 @@ class TermSession(val host: Host) {
             ask(Prompt.Questions(title.ifBlank { App.instance.getString(R.string.server_asks) }, instruction, prompts, echo))
     }
 
-    private companion object { val DELAYS = intArrayOf(1, 2, 4, 8, 15, 30, 30, 60, 60, 60) }
+    private companion object { val DELAYS = intArrayOf(1, 2, 4, 8, 15, 30, 30, 60); const val MAX_ATTEMPTS = 40 }
 }
 
 /** Traduce gli errori di rete e di JSch in frasi comprensibili. */

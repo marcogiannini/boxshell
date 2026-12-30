@@ -24,6 +24,7 @@ class App : Application() {
         }
         Store.init(this)
         Sessions.init(this)
+        com.marcosbox.boxshell.session.Net.init(this)
     }
 
     companion object {

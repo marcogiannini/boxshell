@@ -11,8 +11,8 @@ android {
         applicationId = "com.marcosbox.boxshell"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.4.0"
+        versionCode = 10
+        versionName = "0.4.1"
     }
 
     // Firma della release: chiave nei segreti di GitHub (vedi .github/workflows/release.yml).

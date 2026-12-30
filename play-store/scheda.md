@@ -18,7 +18,8 @@ BoxShell è un client SSH e Telnet leggero e veloce, senza pubblicità e senza r
 TERMINALE
 • 256 colori e truecolor, 10.000 righe di cronologia con ricerca, sei temi
 • Più sessioni in schede, che restano aperte in background
-• Riconnessione automatica se cade la linea
+• Riconnessione appena torna la rete, con ritorno al menu in cui eri
+• Icona della rete sempre in vista, con le ultime interruzioni
 • Barra con Esc, Tab, Ctrl, Alt e frecce; zoom con due dita e selezione del testo
 • Shell locale di Android, senza rete e senza root
 
@@ -65,7 +66,8 @@ BoxShell is a fast, lightweight SSH and Telnet client with no ads and no data co
 TERMINAL
 • 256 colors and truecolor, 10,000 lines of searchable scrollback, six themes
 • Several sessions in tabs, kept open in the background
-• Automatic reconnection if the line drops
+• Reconnects as soon as the network is back and returns to the menu you were in
+• Network icon always visible, with recent interruptions
 • Key bar with Esc, Tab, Ctrl, Alt and arrows; pinch zoom and text selection
 • Local Android shell, with no network and no root
 

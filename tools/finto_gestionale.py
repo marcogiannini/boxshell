@@ -6,6 +6,9 @@ Sulla 2426 il server non fa l'eco e da un sottomenu si esce con Esc.
 Le porte 2434 e 2435 servono alle schermate dello store: testi più veri, in italiano e in inglese.
 Scrive in /tmp/gestionale-<porta>.log ogni dato ricevuto.
 """
+import struct
+import socket
+import os
 import select
 import socketserver
 import threading
@@ -37,6 +40,11 @@ class Sessione(socketserver.StreamRequestHandler):
 
     def tasto(self):
         while True:
+            while not select.select([self.request], [], [], 0.2)[0]:
+                if os.path.exists("/tmp/gestionale-cade") and os.path.getmtime("/tmp/gestionale-cade") > self.inizio:
+                    # Come una linea che cade: chiusura secca, senza saluti.
+                    self.request.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                    raise EOFError
             c = self.rfile.read(1)
             if not c:
                 raise EOFError
@@ -88,6 +96,7 @@ class Sessione(socketserver.StreamRequestHandler):
             f.write(time.strftime("%M:%S ") + s + "\n")
 
     def handle(self):
+        self.inizio = time.time()
         self.registra("ENTRA")
         # Il server muto chiede solo il tipo di terminale e non offre l'eco.
         self.wfile.write(bytes([255, 253, 24] if self.muto() else [255, 251, 1, 255, 251, 3]))
@@ -122,6 +131,9 @@ class Sessione(socketserver.StreamRequestHandler):
 class Server(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+
+    def shutdown_request(self, request):
+        self.close_request(request)
 
 
 for porta in (2424, 2425, 2426, 2434, 2435):
